@@ -24,7 +24,7 @@ before(async () => {
   appFactory = source.createApp;
   db = await openDatabase();
   await db.connection.collection('users').insertMany([
-    {_id:new (require('mongoose').Types.ObjectId)(adminId), username:'badel', email, password:await bcrypt.hash('test-only-password',10)},
+    {_id:new (require('mongoose').Types.ObjectId)(adminId), username:'shopowner', email, password:await bcrypt.hash('test-only-password',10)},
     {username:'a',email:'other@example.com',password:await bcrypt.hash('test-only-password',10)}
   ]);
   handler = serverless(appFactory({connect:async()=>db.connection,config,clock:()=>new Date(now)}));
@@ -95,7 +95,7 @@ test('recovery is single use, preserves account identity and revokes prior sessi
   assert.equal((await request('/api/session',{method:'GET',cookie})).status,401);
   assert.equal((await request('/api/recover',{body:{token,password:'other-test-password'}})).status,400);
   assert.equal((await request('/api/login',{body:{email,password:'new-test-password'}})).status,200);
-  const account=await db.connection.collection('users').findOne({username:'badel'});assert.equal(String(account._id),adminId);
+  const account=await db.connection.collection('users').findOne({username:'shopowner'});assert.equal(String(account._id),adminId);
   assert.equal(await db.connection.collection('users').countDocuments(),2);
 });
 test('a password reset racing with an old-password login cannot leave an authorized session',async()=>{

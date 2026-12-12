@@ -15,7 +15,7 @@ async function request(path,{body,method='GET',authorized=true,target=handler}={
  return {status:result.statusCode,body:pdf?Buffer.from(result.body,result.isBase64Encoded?'base64':'utf8'):JSON.parse(result.body||'{}'),headers:result.headers,cookies:result.cookies||[]};
 }
 before(async()=>{
- db=await openDatabase();await db.connection.collection('users').insertOne({_id:new Types.ObjectId(config.adminId),username:'badel',email:config.adminEmail,password:await bcrypt.hash('test-only-password',10)});
+ db=await openDatabase();await db.connection.collection('users').insertOne({_id:new Types.ObjectId(config.adminId),username:'shopowner',email:config.adminEmail,password:await bcrypt.hash('test-only-password',10)});
  handler=serverless(createApp({connect:async()=>db.connection,config,clock:()=>new Date('2026-10-26T15:00:00Z')}));
  const login=await request('/api/login',{method:'POST',body:{email:config.adminEmail,password:'test-only-password'}});assert.equal(login.status,200,JSON.stringify(login));cookie=(login.cookies[0]||login.headers['set-cookie']).split(';')[0];csrf=login.body.csrfToken;
 });
@@ -81,4 +81,65 @@ test('a single accepted description spanning pages is printed completely inside 
  const bytes=renderReceiptPdf({_id:'test',number:'CT-TEST-LONG',createdAt:new Date()},{revision:1,items:[{description,quantity:1,unitPriceCents:100,lineTotalCents:100}],totalCents:100});
  const streams=[...bytes.toString('latin1').matchAll(/stream\n([\s\S]*?)\nendstream/g)].map(match=>match[1]);
  const counts=streams.map(stream=>(stream.match(/\(Tire\)/g)||[]).length);assert.equal(counts.reduce((a,b)=>a+b,0),100);assert.ok(counts.every(count=>count<=40),`Description overflow: ${counts}`);
+});
+
+test('stock, corrections, idempotent retries and aggregate reports respect receipt identity',async()=>{
+ const post=(path,body)=>request(path,{method:'POST',body});
+ const stock={id:crypto.randomUUID(),version:0,size:'205/55R16',brand:'Test',quantity:4,priceCents:5000};
+ for(const path of ['/api/shop/stock','/api/shop/log','/api/shop/performance','/api/analytics/actions','/api/analytics/google'])assert.equal((await request(path,{authorized:false})).status,401);
+ assert.equal((await post('/api/shop/stock',stock)).status,204);
+ const item={size:stock.size,stockId:stock.id,description:'Tires',category:'Tires',unitPrice:'50',quantity:3};
+ const order={...input(),items:[item]};
+ const first=await post('/api/receipts',order);assert.equal(first.status,201);
+ assert.equal((await post('/api/receipts',order)).status,200);
+ const quantity=async()=>(await request('/api/shop/stock')).body.rows[0].quantity;
+ assert.equal(await quantity(),1);
+ const revise='/api/receipts/'+first.body.id+'/revisions';
+ assert.equal((await post(revise,{...input(),expectedRevision:1,items:[{...item,quantity:6}]})).status,409);
+ assert.equal(await quantity(),1);
+ const correction={...input(),expectedRevision:1,items:[{...item,quantity:2}]};
+ assert.equal((await post(revise,correction)).status,201);
+ assert.equal((await post(revise,correction)).status,200);
+ assert.equal(await quantity(),2);
+ assert.equal((await post('/api/shop/stock',{...stock,version:1})).status,409);
+ const log={id:crypto.randomUUID(),version:0,kind:'request',name:stock.size,quantity:3,date:'2026-10-25'};
+ assert.equal((await post('/api/shop/log',log)).status,204);
+ for(const period of ['2026-10','2026']){
+  const {body}=await request('/api/shop/performance?period='+period);
+  assert.equal(body.tires,2);assert.equal(body.sizes[0].quantity,2);assert.equal(body.requests[0].quantity,3);
+  assert.equal(body.services.find(s=>s.label==='Tires').totalCents,10000);
+  assert(!JSON.stringify(body).includes('555-0100'));
+ }
+ const results=await Promise.all([1,2].map(()=>post('/api/receipts',{...input(),items:[{...item,quantity:2}]})));
+ assert.deepEqual(results.map(x=>x.status).sort(),[201,409]);assert.equal(await quantity(),0);
+});
+test('public actions accept only known anonymous fields and count each event once',async()=>{
+ const body={id:crypto.randomUUID(),page:'/contact',action:'form',source:'Google',device:'Mobile',placement:'form'};
+ const record=data=>request('/api/analytics/action',{method:'POST',authorized:false,body:data});
+ for(const patch of [{page:'/admin'},{message:'private'},{id:'bad'},{page:'/contact?name=a'}])assert.equal((await record({...body,...patch})).status,400);
+ assert.equal((await record(body)).status,204);assert.equal((await record(body)).status,204);
+ const data=(await request('/api/analytics/actions')).body;
+ assert.equal(data.total.form,1);assert.equal(data.hour['10'].form,1);
+ assert.equal((await request('/api/analytics/google')).body.status,'not_connected');
+ assert.deepEqual((await request('/api/rating')).body,{rating:null});
+});
+
+test('private logs handle retries, reject stale edits, and keep campaign and competitor records distinct',async()=>{
+ const add=body=>request('/api/shop/log',{method:'POST',body});
+ const b={version:0,name:'Example',date:'2026-10-25'};
+ const campaign={...b,id:crypto.randomUUID(),kind:'campaign',costCents:3000,leads:1,clicks:2,impressions:38};
+ const peer={...b,id:crypto.randomUUID(),kind:'competitor',rating:4.3,reviews:99};
+ for(const row of [campaign,peer]){
+  assert.equal((await add(row)).status,204);
+  assert.equal((await add(row)).status,204);
+ }
+ assert.equal((await add({...peer,version:1,reviews:101})).status,204);
+ assert.equal((await add({...peer,version:1,reviews:123})).status,409);
+ assert.equal((await add({...campaign,id:peer.id,version:2})).status,409);
+ assert.equal((await add({...peer,rating:7})).status,400);
+ assert.equal((await add({...campaign,costCents:-1})).status,400);
+ const rows=(await request('/api/shop/log')).body.rows.filter(r=>r.name==='Example');
+ assert.equal(rows.length,2);assert.equal(rows.find(r=>r.kind==='competitor').reviews,101);
+ assert.equal((await request('/api/analytics/health',{authorized:false})).status,401);
+ assert.equal((await request('/api/analytics/health')).body.sync,null);
 });

@@ -1,0 +1,256 @@
+.admin-root .admin-header {
+  max-width: 916px;
+  border-bottom: 1px solid var(--admin-border);
+  padding-block: 16px;
+}
+.admin-root .admin-brand img {
+  object-fit: cover;
+  border-radius: 8px;
+}
+.admin-root .admin-content {
+  max-width: 916px;
+}
+.admin-root .ct-overview {
+  padding-top: 36px;
+}
+.admin-root .ct-overview .page-heading {
+  align-items: center;
+  flex-direction: row;
+  gap: 12px;
+  margin-bottom: 26px;
+}
+.admin-root .ct-overview .page-heading p {
+  margin-top: 4px;
+}
+
+.admin-root .ct-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-root .ct-stats button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px 24px;
+  text-align: left;
+  min-height: 80px;
+  min-width: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--admin-text);
+}
+.admin-root .ct-stats button + button:before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 1px;
+  background: var(--admin-border);
+}
+.admin-root .ct-stats button span {
+  font-size: 0.9375rem;
+  color: var(--admin-muted);
+  font-weight: 500;
+}
+.admin-root .ct-stats button strong {
+  font-size: 1.875rem;
+  font-weight: 620;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.admin-root .ct-stats button svg {
+  width: 17px;
+  height: 17px;
+  color: var(--admin-muted);
+  position: absolute;
+  right: 18px;
+  top: calc(50% - 9px);
+}
+.admin-root .ct-activity {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  margin: 18px 0 32px;
+  padding: 0;
+  gap: 14px;
+}
+.admin-root .ct-activity select {
+  font-size: 0.9375rem;
+  padding: 8px 10px;
+  min-height: 44px;
+}
+.admin-root .ct-activity .ct-stats {
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: 14px;
+  padding: 10px 4px;
+}
+.admin-root .ct-stats button {
+  padding-inline: 20px;
+}
+.admin-root .ct-stats button:first-child {
+  padding-left: 20px;
+}
+.admin-root .ct-stats button strong {
+  font-size: 1.625rem;
+}
+.admin-root .ct-breakdown {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+}
+.admin-root .ct-links {
+  border-top: 1px solid var(--admin-border);
+}
+.admin-root .ct-links > section {
+  border-bottom: 1px solid var(--admin-border);
+}
+.admin-root .ct-links .ct-row {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  width: 100%;
+  padding: 18px 10px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--admin-text);
+  line-height: 1.4;
+  letter-spacing: normal;
+}
+.admin-root .ct-row small {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--admin-muted);
+  font-weight: 400;
+  margin-top: 3px;
+}
+.admin-root .ct-row svg {
+  color: var(--admin-muted);
+}
+.admin-root .ct-row svg:last-child {
+  margin-left: auto;
+  width: 19px;
+}
+.admin-root :is(.ct-row, .ct-stats button)[aria-expanded='true'] svg:last-child {
+  transform: rotate(90deg);
+  color: var(--admin-focus);
+}
+.admin-root :is(.ct-row, .ct-stats button):is(:hover, :active),
+.admin-root .ct-stats button[aria-expanded='true'] {
+  background: var(--admin-soft);
+}
+.admin-root .ct-expanded {
+  padding: 18px 0 24px;
+}
+.admin-root .ct-expanded > .secondary {
+  margin-top: 16px;
+}
+.admin-root .ct-disclose {
+  border-top: 1px solid var(--admin-border);
+  padding-top: 10px;
+}
+.admin-root .ct-disclose summary {
+  padding-block: 12px;
+  font-size: 1rem;
+}
+.admin-root .ct-back {
+  color: var(--admin-muted);
+  margin-bottom: 14px;
+}
+.admin-root .ct-back svg {
+  width: 16px;
+}
+@media (max-width: 740px) {
+  .admin-root .ct-overview {
+    padding-top: 22px;
+  }
+  .admin-root .ct-overview .page-heading {
+    margin-bottom: 18px;
+  }
+
+  .admin-root .ct-overview .page-heading p {
+    font-size: 0.8125rem;
+  }
+
+  .admin-root .ct-stats button {
+    padding: 10px 12px;
+    gap: 2px;
+    min-height: 72px;
+  }
+  .admin-root .ct-stats button strong {
+    font-size: 1.375rem;
+  }
+  .admin-root .ct-stats button span {
+    font-size: 0.875rem;
+  }
+  .admin-root .ct-stats button svg {
+    right: 9px;
+    width: 15px;
+  }
+  .admin-root .ct-activity {
+    margin: 20px 0 16px;
+    gap: 8px;
+  }
+  .admin-root .ct-activity h2 {
+    font-size: 1.125rem;
+  }
+  .admin-root .ct-activity .ct-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 6px 3px;
+    row-gap: 3px;
+  }
+  .admin-root .ct-stats button:first-child {
+    padding-left: 12px;
+  }
+  .admin-root .ct-stats button:nth-child(3):before {
+    display: none;
+  }
+  .admin-root .ct-links .ct-row {
+    gap: 14px;
+    padding: 14px 3px;
+  }
+  .admin-root .ct-breakdown {
+    padding: 12px;
+  }
+}
+@media (max-width: 365px) {
+  .admin-root .ct-overview .page-heading {
+    flex-wrap: wrap;
+  }
+
+  .admin-root .ct-activity .ct-split {
+    gap: 4px;
+  }
+  .admin-root .ct-activity select {
+    font-size: 0.875rem;
+  }
+  .admin-root .ct-overview h1 {
+    font-size: 1.5rem;
+  }
+  .admin-root .ct-activity h2 {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .admin-root :is(.text-button, .text-link) {
+    color: var(--admin-focus);
+  }
+}
+.admin-root .ct-split > input:is([type='month'], [type='search']) {
+  width: auto;
+  flex: 1;
+  max-width: 22rem;
+}

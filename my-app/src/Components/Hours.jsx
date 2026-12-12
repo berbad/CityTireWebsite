@@ -1,5 +1,20 @@
 import React from "react";
 
+export function hoursStatus(date){
+ const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',weekday:'short',hour:'2-digit',hourCycle:'h23'}).formatToParts(date).map(p=>[p.type,p.value]));
+ const i=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(parts.weekday);
+ const hour=Number(parts.hour),start=i===0?9:8,end=i===0?14:i===6?16:18;
+ if(hour>=start&&hour<end)return 'Open now · Closes at '+(end-12)+' PM';
+ return 'Closed · Opens '+(hour<start?'at '+start:'tomorrow at '+(i===6?9:8))+' AM';
+}
+function useShopTime(){
+ const [date,setDate]=React.useState(()=>new Date());
+ React.useEffect(()=>{const timer=setInterval(()=>setDate(new Date()),30000);return()=>clearInterval(timer)},[]);
+ return date;
+}
+export function OpenStatus(){
+ return <div className="font-body text-white font-semibold mb-4">{hoursStatus(useShopTime())} <span className="text-sm text-gray-400">Chicago time</span></div>;
+}
 const Hours = ({ compact = false }) => {
   const hours = [
     { day: "Sun", full: "Sunday", time: "9:00 AM – 2:00 PM" },
@@ -11,7 +26,7 @@ const Hours = ({ compact = false }) => {
     { day: "Sat", full: "Saturday", time: "8:00 AM – 4:00 PM" },
   ];
 
-  const currentDay = new Date().toLocaleString("en-US", { weekday: "short" });
+  const currentDay = useShopTime().toLocaleString("en-US", { timeZone:"America/Chicago",weekday: "short" });
 
   if (compact) {
     return (

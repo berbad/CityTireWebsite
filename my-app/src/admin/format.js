@@ -9,7 +9,7 @@ export function cents(value) {
 export function newDraft(receipt) {
   return {
     receiptId: receipt?.id, expectedRevision: receipt?.revision,
-    items: receipt ? receipt.items.map(item => ({ description: item.description, quantity: String(item.quantity), unitPrice: (item.unitPriceCents / 100).toFixed(2) })) : [{ description: '', quantity: '1', unitPrice: '' }],
+    items: receipt ? receipt.items.map(item => ({ category:item.category||'',size:item.size||'',stockId:item.stockId||'',description: item.description, quantity: String(item.quantity), unitPrice: (item.unitPriceCents / 100).toFixed(2) })) : [{ description: '', quantity: '1', unitPrice: '' }],
     customer: { name: receipt?.customer?.name || '', phone: receipt?.customer?.phone || '' },
     customerOpen: Boolean(receipt?.customer?.name || receipt?.customer?.phone), pending: null, saved: null, dirty: false,
   };

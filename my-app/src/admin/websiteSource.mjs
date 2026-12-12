@@ -6,7 +6,7 @@ const validDay = day => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(da
 const timestamp = value => typeof value === 'string' && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : null;
 export function normalizeWebsiteSnapshot(raw) {
   if (!raw || raw.timeZone !== 'UTC' || (raw.coverageStart !== null && !validDay(raw.coverageStart)) || !Array.isArray(raw.rows) || raw.rows.some(row => !Number.isSafeInteger(row?.pageviews) || row.pageviews < 0 || !raw.coverageStart || row.date < raw.coverageStart)) throw new Error('Website data could not be read.');
-  return { ...normalizeSnapshot(raw, WEBSITE_METRICS), timeZone: 'UTC', coverageStart: raw.coverageStart, lastAttemptAt: timestamp(raw.lastAttemptAt), tokenExpiresAt: timestamp(raw.tokenExpiresAt) };
+  return { ...normalizeSnapshot(raw, WEBSITE_METRICS),segments:raw.segments,segmentError:raw.segmentError,reason:raw.reason, timeZone: 'UTC', coverageStart: raw.coverageStart, lastAttemptAt: timestamp(raw.lastAttemptAt), tokenExpiresAt: timestamp(raw.tokenExpiresAt) };
 }
 export const loadWebsite = () => api.websiteAnalytics();
 export function websiteStatus(data) {

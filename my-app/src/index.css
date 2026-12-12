@@ -142,3 +142,13 @@
 .stagger-children > *:nth-child(6) {
   animation-delay: 0.6s;
 }
+
+@media (max-width:767px){
+ .public-shop {padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+ .public-shop .shop-bar {background:#141414;display:grid;grid-template-columns:1fr 1fr;gap:6px;position:fixed;inset:auto 0 0;z-index:45;padding:7px 10px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -2px 12px #0003;}
+ .shop-bar a{border:1px solid #aaa;display:grid;place-items:center;color:white;min-height:48px;font:600 16px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.035em}
+ .shop-bar a:first-child{background:#c92020;border-color:#c92020}
+ .public-shop :is(input,textarea,button,a){scroll-margin-block:90px}
+ .public-shop:has(input:focus,textarea:focus) .shop-bar {display:none}
+}
+@media(prefers-reduced-motion:reduce){.public-shop .animate-fade-in-up{opacity:1;animation:none}}

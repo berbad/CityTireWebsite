@@ -1,44 +1,8 @@
 import React from "react";
 import ServiceCard from "../Components/Servicecard";
 
+import {services} from '../services.mjs';
 const Services = () => {
-  const services = [
-    {
-      icon: "🛞",
-      title: "Used Tire Sales",
-      description:
-        "Quality inspected used tires for all vehicle types — sedans, trucks, SUVs, and more. Every tire is checked for tread depth, sidewall condition, and overall safety before it hits the floor.",
-      price: "Call for pricing",
-    },
-    {
-      icon: "🔌",
-      title: "Tire Plugs",
-      description:
-        "Quick plug repairs for simple tread-area punctures. Fast turnaround — most plug repairs done in 15 minutes or less.",
-      price: "Starting at $20",
-    },
-    {
-      icon: "⚙️",
-      title: "Tire Installation",
-      description:
-        "Professional tire mounting on your existing rims. We handle everything from passenger cars to light trucks with care and precision.",
-      price: "Starting at $25/tire",
-    },
-    {
-      icon: "⚖️",
-      title: "Tire Balancing",
-      description:
-        "Computer-assisted wheel balancing to eliminate vibrations and ensure even tire wear. Smooth ride guaranteed.",
-      price: "Starting at $15/tire",
-    },
-    {
-      icon: "🔄",
-      title: "Seasonal Tire Change",
-      description:
-        "Swap between summer and winter tires quickly and affordably. We store-and-swap to get you road-ready for any season.",
-      price: "Call for pricing",
-    },
-  ];
 
   const getServiceCardClassName = (index) => {
     const isLastRowOfTwo = services.length % 3 === 2 && index >= services.length - 2;

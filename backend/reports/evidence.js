@@ -1,6 +1,6 @@
 const {validDay}=require('../analytics/provider');
 const DAY=86400000;
-const TOPICS=['contact_clarity','service_clarity','local_information','measurement_review'];
+const TOPICS=Object.keys(require('./catalog').ACTIONS);
 const STATUSES=['not_started','in_progress','completed','skipped'];
 const shift=(day,n)=>new Date(Date.parse(day+'T00:00:00Z')+n*DAY).toISOString().slice(0,10);
 function reportWeek(now){
@@ -13,7 +13,7 @@ function buildEvidence({snapshot,now=new Date(),history=[]}){
  const week=reportWeek(now),blocked=new Set(),context=[];
  const previous=history.filter(h=>validDay(h?.id)&&h.id<week.id).sort((a,b)=>b.id.localeCompare(a.id));
  previous.forEach((h,i)=>{const r=h.recommendation;if(!r||!TOPICS.includes(r.topic)||!STATUSES.includes(r.status))return;if(['not_started','in_progress'].includes(r.status)||i<8)blocked.add(r.topic);if(i<12)context.push({week:h.id,topic:r.topic,status:r.status});});
- const base={week,facts:[],limitations:['Website page views count page loads, not distinct people, customers, or sales.','Google Business Profile, competitor and advertising data are not connected.','Public visits by the owner can be counted.'],eligible:false,reason:'incomplete',blockedTopics:[...blocked],context,source:{name:'Vercel Web Analytics',timeZone:'UTC',coverageStart:validDay(snapshot?.coverageStart)?snapshot.coverageStart:null,lastSuccessfulAt:null}};
+ const base={week,facts:[],limitations:['Website page views count page loads, not distinct people, customers, or sales.','Business Profile, competitor and advertising records are excluded from AI reports.','Public visits by the owner can be counted.'],eligible:false,reason:'incomplete',blockedTopics:[...blocked],context,source:{name:'Vercel Web Analytics',timeZone:'UTC',coverageStart:validDay(snapshot?.coverageStart)?snapshot.coverageStart:null,lastSuccessfulAt:null}};
  const successful=Date.parse(snapshot?.lastSuccessfulAt);
  if(Number.isFinite(successful))base.source.lastSuccessfulAt=new Date(successful).toISOString();
  if(!snapshot||!validDay(snapshot.coverageStart)||!Array.isArray(snapshot.rows)||snapshot.rows.length>800){base.reason='invalid_source';return base;}

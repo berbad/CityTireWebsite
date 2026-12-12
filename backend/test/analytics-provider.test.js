@@ -1,7 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 let provider;try{provider=require('../analytics/provider');}catch{provider={};}
-const filter="environment eq 'production' and requestPath in ('/', '/home', '/home/', '/about', '/about/', '/services', '/services/', '/contact', '/contact/')";
+const filter="environment eq 'production' and requestPath in ('/', '/home', '/home/', '/about', '/about/', '/services', '/services/', '/contact', '/contact/', '/services/used-tires', '/services/used-tires/', '/services/tire-plugs', '/services/tire-plugs/', '/services/installation', '/services/installation/', '/services/balancing', '/services/balancing/', '/services/seasonal-change', '/services/seasonal-change/')";
 const options={token:'test-only-secret',projectId:'prj_test',teamId:'team_test',start:'2026-10-24',end:'2026-10-25',until:'2026-10-26'};
 const payload=()=>({version:1,query:{since:'2026-10-24T00:00:00.000Z',until:'2026-10-26T00:00:00.000Z',filter,limit:31},data:[{timestamp:'2026-10-24T00:00:00.000Z',pageviews:0,visitors:0},{timestamp:'2026-10-25T00:00:00.000Z',pageviews:13,visitors:5}]});
 test('coverage window excludes today and unknown history, bounded to 28 UTC dates',()=>{

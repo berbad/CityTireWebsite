@@ -8,8 +8,9 @@ const full = (range = '7d', comparison = 'previous', date = now) => {
   const p = getPeriods(range, comparison, date);
   return snapshot([...new Set([...p.dates, ...p.comparisonDates].filter(Boolean))].map(d => ({ date:d, views:10, calls:0, directions:2, website:1 })));
 };
-test('production source is explicitly pending and contains no example metrics', async () => {
-  const data=await loadOverview(); assert.equal(data.status,'pending'); assert.deepEqual(data.rows,[]); assert.equal(data.lastSuccessfulAt,null);
+test('Google source reads the authenticated API without fabricated metrics', async t => {
+  t.mock.method(globalThis,'fetch',async (path,init)=>{assert.equal(path,'/api/analytics/google');assert.equal(init.credentials,'same-origin');return new Response(JSON.stringify({status:'not_connected',lastSuccessfulAt:null,rows:[]}));});
+  const data=await loadOverview(); assert.equal(data.status,'not_connected'); assert.deepEqual(data.rows,[]); assert.equal(data.lastSuccessfulAt,null);
 });
 test('daily ranges end on yesterday in Chicago, including before local midnight', () => {
   const p=getPeriods('7d','previous',new Date('2026-10-26T02:00:00Z'));

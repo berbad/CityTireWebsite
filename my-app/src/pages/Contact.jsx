@@ -1,3 +1,4 @@
+import {track} from '../publicAnalytics.mjs';
 import React, { useState } from "react";
 import axios from "axios";
 import Hours from "../Components/Hours";
@@ -18,12 +19,13 @@ const Contact = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if(__SHOP_PREVIEW__){setFormStatus("preview");return;}
     setIsSubmitting(true);
 
     axios
       .post("https://formspree.io/f/xeojyjve", formData)
       .then(() => {
-        setFormStatus("success");
+        track('form','form','/contact');setFormStatus("success");
         setIsSubmitting(false);
         setFormData({ name: "", email: "", phone: "", message: "" });
       })
@@ -55,6 +57,7 @@ const Contact = () => {
                 Send Us a Message
               </h2>
 
+              {formStatus === "preview"&&<p role="status">Preview only. Your message was not sent.</p>}
               {formStatus === "success" && (
                 <div className="bg-green-900/30 border border-green-700 text-green-400 font-body text-sm rounded-sm px-4 py-3 mb-6">
                   Thank you! We'll get back to you shortly.
@@ -68,10 +71,8 @@ const Contact = () => {
 
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
-                  <label className="block font-heading text-xs uppercase tracking-[0.15em] text-gray-400 mb-2">
-                    Name *
-                  </label>
-                  <input
+                  <label htmlFor="contact-Name" className="block font-heading text-xs uppercase tracking-[0.15em] text-gray-400 mb-2">Name *</label>
+                  <input id="contact-Name"
                     type="text"
                     name="name"
                     value={formData.name}
@@ -82,10 +83,8 @@ const Contact = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-heading text-xs uppercase tracking-[0.15em] text-gray-400 mb-2">
-                    Email *
-                  </label>
-                  <input
+                  <label htmlFor="contact-Email" className="block font-heading text-xs uppercase tracking-[0.15em] text-gray-400 mb-2">Email *</label>
+                  <input id="contact-Email"
                     type="email"
                     name="email"
                     value={formData.email}
@@ -96,10 +95,8 @@ const Contact = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-heading text-xs uppercase tracking-[0.15em] text-gray-400 mb-2">
-                    Phone
-                  </label>
-                  <input
+                  <label htmlFor="contact-Phone" className="block font-heading text-xs uppercase tracking-[0.15em] text-gray-400 mb-2">Phone</label>
+                  <input id="contact-Phone"
                     type="tel"
                     name="phone"
                     value={formData.phone}
@@ -109,10 +106,8 @@ const Contact = () => {
                   />
                 </div>
                 <div>
-                  <label className="block font-heading text-xs uppercase tracking-[0.15em] text-gray-400 mb-2">
-                    Message *
-                  </label>
-                  <textarea
+                  <label htmlFor="contact-Message" className="block font-heading text-xs uppercase tracking-[0.15em] text-gray-400 mb-2">Message *</label>
+                  <textarea id="contact-Message"
                     name="message"
                     value={formData.message}
                     onChange={handleChange}

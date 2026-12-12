@@ -13,7 +13,7 @@ function createAnalytics({ connect, config = {}, clock = () => new Date(), fetch
     return { status, timeZone: 'UTC', coverageStart: doc?.coverageStart || (configured() ? config.coverageStart : null),
       lastAttemptAt: doc?.lastAttemptAt?.toISOString() || null, lastSuccessfulAt: doc?.lastSuccessfulAt?.toISOString() || null,
       tokenExpiresAt: config.tokenExpiresAt && Number.isFinite(Date.parse(config.tokenExpiresAt)) ? new Date(config.tokenExpiresAt).toISOString() : null,
-      reason: doc?.lastError || null, rows: (doc?.rows || []).map(({ date, pageviews }) => ({ date, pageviews })) };
+      segments:doc?.segments||null,segmentError:Boolean(doc?.segmentError),reason: doc?.lastError || null, rows: (doc?.rows || []).map(({ date, pageviews }) => ({ date, pageviews })) };
   }
   async function sync() {
     if (!configured()) throw new AnalyticsError('configuration');
@@ -36,12 +36,23 @@ function createAnalytics({ connect, config = {}, clock = () => new Date(), fetch
       const token = await tokenProvider();
       if (typeof token !== 'string' || !token) throw new AnalyticsError('unauthorized');
       const incoming = await fetchPageviews({ ...window, token, projectId: config.projectId, teamId: config.teamId, fetchImpl });
+      let segmentFields={};
+      if(config.segments){
+       try{
+        const segments=await require('./segments').breakdown({...window,token,projectId:config.projectId,teamId:config.teamId,fetchImpl});
+        if(segments)for(const [i,all] of segments.groups.all.entries()){
+          const views=incoming.slice(i*14,(i+1)*14).reduce((s,row)=>s+row.pageviews,0);
+          if(views!==Object.values(all).reduce((a,b)=>a+b,0)||Object.values(segments.groups).some(pair=>Object.entries(pair[i]).some(([path,n])=>n>(all[path]||0))))throw Error('inconsistent totals');
+        }
+        segmentFields={segments,segmentError:false};
+       }catch{segmentFields={segmentError:true};}
+      }
       const rows = new Map((locked.rows || []).map(row => [row.date, row]));
       incoming.forEach(row => rows.set(row.date, row));
       const year = now.getUTCFullYear(), month = now.getUTCMonth() - 25;
       const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
       const cutoff = new Date(Date.UTC(year, month, Math.min(now.getUTCDate(), lastDay))).toISOString().slice(0, 10);
-      await finish({ rows: [...rows.values()].filter(row => row.date >= cutoff).sort((a, b) => a.date.localeCompare(b.date)), status: 'connected', lastSuccessfulAt: clock(), lastError: null });
+      await finish({ ...segmentFields,rows: [...rows.values()].filter(row => row.date >= cutoff).sort((a, b) => a.date.localeCompare(b.date)), status: 'connected', lastSuccessfulAt: clock(), lastError: null });
       return { updatedDays: incoming.length };
     } catch (error) {
       const allowed = ['unauthorized', 'rate_limited', 'invalid_response', 'configuration', 'lease_lost'];

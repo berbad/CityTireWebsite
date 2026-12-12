@@ -1,6 +1,7 @@
+import {Link} from 'react-router-dom';
 import React from "react";
 
-const ServiceCard = ({ icon, title, description, price }) => {
+const ServiceCard = ({ icon, title, description, price, slug }) => {
   return (
     <div className="card group h-full flex flex-col">
       <div className="text-4xl mb-4 group-hover:scale-110 transition-transform duration-300">
@@ -19,6 +20,7 @@ const ServiceCard = ({ icon, title, description, price }) => {
           </span>
         </div>
       )}
+    <Link to={'/services/'+slug} className="mt-4 underline font-semibold text-white">More about {title.toLowerCase()} →</Link>
     </div>
   );
 };

@@ -1,9 +1,12 @@
+import {Segments} from './Insights';
 import React, { useEffect, useMemo, useState } from 'react';
-import { METRICS, RANGES, buildOverview, normalizeSnapshot, formatPeriod } from './analytics.mjs';
+import { PROFILE_METRICS, RANGES, buildOverview, normalizeSnapshot, formatDate, formatPeriod } from './analytics.mjs';
 import { loadOverview } from './overviewSource.mjs';
 import { WEBSITE_METRICS, WEBSITE_OPTIONS, normalizeWebsiteSnapshot, websiteStatus } from './websiteSource.mjs';
 import TrendChart from './TrendChart';
 import './overview.css';
+const googleOptions={metrics:PROFILE_METRICS};
+const normalizeGoogle=raw=>({...normalizeSnapshot(raw,PROFILE_METRICS),rating:raw.rating,reason:raw.reason});
 const noop=()=>{};
 const empty={status:'not_connected',lastSuccessfulAt:null,rows:[]};
 const count=n=>n===null?'—':n.toLocaleString('en-US');
@@ -15,14 +18,14 @@ function comparisonText(stat) {
   const n=stat.percent;return n===0?'No change from the comparison period.':`${Math.abs(n).toLocaleString('en-US',{maximumFractionDigits:1})}% ${n>0?'more':'fewer'} than the comparison period.`;
 }
 export default function Overview({load=loadOverview,onError=noop,now,source='google'}) {
-  const website=source==='website',definitions=website?WEBSITE_METRICS:METRICS,options=website?WEBSITE_OPTIONS:undefined,sourceName=website?'website':'Google';
+  const website=source==='website',definitions=website?WEBSITE_METRICS:PROFILE_METRICS,options=website?WEBSITE_OPTIONS:googleOptions,sourceName=website?'website':'Google';
   const [snapshot,setSnapshot]=useState(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[refresh,setRefresh]=useState(0);
   const [range,setRange]=useState('30d'),[metric,setMetric]=useState(website?'pageviews':'views'),[comparison,setComparison]=useState('previous');
   const [clock,setClock]=useState(()=>new Date());
   useEffect(()=>{if(now)return;const timer=setInterval(()=>setClock(new Date()),60000);return()=>clearInterval(timer);},[now]);
   useEffect(()=>{
     let active=true;setLoading(true);
-    Promise.resolve().then(load).then(website?normalizeWebsiteSnapshot:normalizeSnapshot).then(next=>{if(!active)return;if(next.status==='error')throw new Error('Data update failed.');setSnapshot(previous=>next.status==='delayed'&&!next.rows.length&&previous?.rows.length?{...previous,status:next.status}:next);setError('');}).catch(problem=>{if(!active)return;setError(`Could not update ${sourceName} data. Your last retrieved values are still shown, if available. Try again.`);onError(problem);}).finally(()=>{if(active)setLoading(false);});
+    Promise.resolve().then(load).then(website?normalizeWebsiteSnapshot:normalizeGoogle).then(next=>{if(!active)return;if(next.status==='error')throw new Error('Data update failed.');setSnapshot(previous=>next.status==='delayed'&&!next.rows.length&&previous?.rows.length?{...previous,status:next.status}:next);setError('');}).catch(problem=>{if(!active)return;setError(`Could not update ${sourceName} data. Your last retrieved values are still shown, if available. Try again.`);onError(problem);}).finally(()=>{if(active)setLoading(false);});
     return()=>{active=false;};
   },[load,refresh,onError,website,sourceName]);
   const data=useMemo(()=>error?{...(snapshot||empty),status:'error'}:snapshot||empty,[snapshot,error]);
@@ -34,10 +37,16 @@ export default function Overview({load=loadOverview,onError=noop,now,source='goo
   const showComparison=!website||(!view.stale&&stat.complete&&stat.previous.complete);
   const chartRows=showComparison?view.rows:view.rows.map(row=>({...row,previous:Object.fromEntries(definitions.map(m=>[m.key,null]))}));
   const pending=data.status==='pending';const comparisonLabel=effectiveComparison==='year'?'Year over year':'Previous period';
-  const status=website?(error?'Update unavailable':view.stale&&data.status==='connected'?'Data delayed':websiteStatus(snapshot)):loading&&!snapshot?'Loading Google status…':error?'Update unavailable':pending?'Google approval pending':data.status==='not_connected'?'Google not connected':view.stale?'Data delayed':data.status==='error'?'Update unavailable':data.status==='delayed'?'Data delayed':'Google connected';
+  const status=website?(error?'Update unavailable':view.stale&&data.status==='connected'?'Data delayed':websiteStatus(snapshot)):loading&&!snapshot?'Loading Google status…':error?'Update unavailable':pending?'Google approval pending':data.status==='waiting'?'Waiting for Google data':data.status==='delayed'?'Updates delayed':data.status==='not_connected'?'Google not connected':view.stale?'Data delayed':data.status==='error'?'Update unavailable':data.status==='delayed'?'Data delayed':'Google connected';
+  if(!website&&!error&&snapshot&&data.status==='not_connected'&&!data.rows.length)return <section className="analytics-overview" aria-label="Google performance">
+    <h2>Google performance</h2><p className="muted"><span>Google not connected</span>. Approval status is unknown.</p>
+    <a className="text-button" href="/admin/settings">Check connection settings →</a>
+  </section>;
   return <section className="analytics-overview" aria-label={website?'Website performance':'Google performance'}>
     <div className="overview-heading"><div><h2>{website?'Website performance':'Google performance'}</h2><p>{website?'Activity on your public shop website.':'How people find your shop on Search and Maps.'}</p></div><span className="status-badge">{status}</span></div>
     {!website&&pending&&<p className="connection-note">Your access request is under review. Performance will appear here after approval and connection.</p>}
+    {!website&&data.status==='not_connected'&&<p className="connection-note">Check Business Profile access in Settings. Approval status is unknown.</p>}
+    {!website&&data.rating&&<p className="connection-note">{data.rating.averageRating.toFixed(1)} ★ · {data.rating.totalReviewCount} reviews on Google · Updated {formatDate(data.rating.asOf.slice(0,10))}</p>}
     {website&&<p className="connection-note">Updates daily at 08:00 UTC. {data.coverageStart?`Reliable history begins ${data.coverageStart}.`:'Connect the website source to begin collecting reliable history.'} Earlier periods stay blank.</p>}
     {error&&<p className="notice error" role="alert">{error}</p>}
     {view.stale&&!error&&<p className="notice">Showing the last retrieved data. Updates are delayed; comparisons are paused.</p>}
@@ -49,5 +58,6 @@ export default function Overview({load=loadOverview,onError=noop,now,source='goo
       <div className="metric-explanation"><p>{selected.explanation}</p><p>{comparisonText(stat)}</p>{stat.total!==null&&<p className="compact muted">Selected: {count(stat.total)}{!stat.complete?' (partial)':''}{showComparison&&<> · Comparison: {count(stat.previous.total)}{!stat.previous.complete&&stat.previous.total!==null?' (partial)':''}</>}</p>}<p className="compact muted">{comparisonLabel}: {formatPeriod(view.previous)}</p></div>
     </div>
     <div className="data-freshness"><div><p>Last successful update: <strong>{data.lastSuccessfulAt?new Date(data.lastSuccessfulAt).toLocaleString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})+' Chicago time':(website?'No successful update yet':'Not yet connected')}</strong></p><p>{website?'Source: Vercel Web Analytics. Refresh reads the saved daily update.':'Source: Google Business Profile. Interactions do not confirm paying customers.'}</p></div>{(website||error||(!pending&&data.status!=='not_connected'&&snapshot))&&<button className="secondary" disabled={loading} onClick={()=>setRefresh(n=>n+1)}>{loading?'Updating…':'Refresh data'}</button>}</div>
+    {website&&<Segments snapshot={data}/>}
   </section>;
 }

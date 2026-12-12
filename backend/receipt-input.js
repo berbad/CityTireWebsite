@@ -8,7 +8,7 @@ function normalizeReceipt(body){
   if(!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>999)fail('Quantity must be a whole number from 1 to 999.');
   if(typeof item.unitPrice!=='string'||!/^\d{1,6}(\.\d{1,2})?$/.test(item.unitPrice))fail('Enter a valid price with up to two decimal places.');
   const [whole,decimal='']=item.unitPrice.split('.');const unitPriceCents=Number(whole)*100+Number(decimal.padEnd(2,'0'));
-  return {description:item.description.trim(),quantity:item.quantity,unitPriceCents,lineTotalCents:item.quantity*unitPriceCents};
+  return {description:item.description.trim(),quantity:item.quantity,unitPriceCents,lineTotalCents:item.quantity*unitPriceCents,...require('./shop').itemFields(item)};
  });
  const customer={name:'',phone:''};
  if(body.customer!==undefined){

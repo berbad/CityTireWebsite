@@ -15,8 +15,8 @@ function connected(){const p=getPeriods('90d','previous',now);return {status:'co
 before(async()=>{({render,fireEvent,waitFor,cleanup,act}=await import('@testing-library/react'));server=await createServer({server:{middlewareMode:true,hmr:false,ws:false}});Overview=(await server.ssrLoadModule('/src/admin/Overview.jsx')).default;});
 afterEach(()=>cleanup());after(async()=>{await server?.close();dom.window.close();});
 const mount=(props={})=>render(React.createElement(Overview,{now,...props}));
-test('pending production state has four selectable metrics, honest blanks and no chart fiction',async()=>{
- const v=mount();await v.findByText('Google approval pending');
+test('pending source has selectable metrics, honest blanks and no chart fiction',async()=>{
+ const v=mount({load:async()=>({status:'pending',rows:[],lastSuccessfulAt:null})});await v.findByText('Google approval pending');
  assert.equal(v.getByRole('button',{name:'30 days'}).getAttribute('aria-pressed'),'true');
  for(const label of ['Profile views','Call clicks','Direction requests','Website clicks'])assert.ok(v.getByRole('button',{name:new RegExp(label)}));
  assert.equal(v.queryByRole('slider'),null);assert.ok(v.getByText('No Google data yet'));
