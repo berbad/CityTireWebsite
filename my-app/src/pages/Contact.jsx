@@ -1,6 +1,5 @@
 import {track} from '../publicAnalytics.mjs';
 import React, { useState } from "react";
-import axios from "axios";
 import Hours from "../Components/Hours";
 
 const Contact = () => {
@@ -22,8 +21,8 @@ const Contact = () => {
     if(__SHOP_PREVIEW__){setFormStatus("preview");return;}
     setIsSubmitting(true);
 
-    axios
-      .post("https://formspree.io/f/xeojyjve", formData)
+    import("axios")
+      .then(({ default: axios }) => axios.post("https://formspree.io/f/xeojyjve", formData))
       .then(() => {
         track('form','form','/contact');setFormStatus("success");
         setIsSubmitting(false);

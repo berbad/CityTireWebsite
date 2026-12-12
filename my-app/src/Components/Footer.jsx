@@ -64,6 +64,7 @@ const Footer = () => {
             </h4>
             <div className="flex flex-col gap-3 text-sm font-body">
               <a
+                data-shop-actions="footer"
                 href="tel:7732716009"
                 className="text-white hover:text-tire-red transition-colors flex items-center gap-2"
               >
@@ -130,7 +131,7 @@ const Footer = () => {
 
         <div className="mt-12 pt-6 border-t border-tire-gray-light flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-gray-500 text-xs font-body">
-            &copy; {currentYear} City Tire Repair Shop. All rights reserved.
+            &copy; <span suppressHydrationWarning>{currentYear}</span> City Tire Repair Shop. All rights reserved.
           </p>
           <p className="text-gray-600 text-xs font-body">
             Serving Chicago &amp; the Chicagoland area since 2005

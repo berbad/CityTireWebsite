@@ -2,6 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: "Oswald";
+  src: url("/fonts/oswald.woff2") format("woff2");
+  font-weight: 200 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("/fonts/source-sans-3.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+
 @layer base {
   * {
     margin: 0;
@@ -143,7 +156,92 @@
   animation-delay: 0.6s;
 }
 
+.shop-hero {
+  background: radial-gradient(ellipse at right top, #281818, transparent 57%),
+              linear-gradient(130deg, #0a0a0a, #181818 52%, #0b0b0b);
+}
+.shop-hero h1 { line-height: 1.04; }
+.shop-hero h1 span { color: #ef3838; }
+.shop-status { min-height: 1.5rem; }
+.reviews {
+  background: #191919;
+  border-block: 1px solid #353535;
+}
+.reviews-inner {
+  display: flex;
+  align-items: center;
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+  gap: 2rem;
+}
+.reviews-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  flex: none;
+}
+.reviews-heading h2 { font-size: 1.28rem; font-weight: 600; letter-spacing: .025em; }
+.reviews-heading a {
+  color: #c2c2c2;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  font-size: .95rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  text-decoration-color: #797979;
+}
+.reviews-heading a:hover { color: white; }
+.reviews-heading button {
+  height: 44px;
+  width: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid #666;
+  border-radius: 50%;
+  color: white;
+}
+.reviews-heading button:hover { background: #373737; }
+.review-window {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  mask-image: linear-gradient(90deg, transparent, black 1.25rem, black calc(100% - 2rem), transparent);
+}
+.review-window::-webkit-scrollbar { display: none; }
+.review-list { display: flex; flex: none; }
+.review-list li {
+  width: clamp(18rem, 83vw, 21rem);
+  padding: .15rem 1.4rem;
+  border-inline-end: 1px solid #414141;
+}
+.review-byline { display: flex; align-items: center; gap: .7rem; font-size: .95rem; font-weight: 600; color: #d3d3d3; }
+.review-byline svg { color: #ffc452; }
+.review-list blockquote { font-size: 1.125rem; color: #fff; line-height: 1.32; margin-top: .4rem; }
+.reviews :focus-visible, .shop-actions a:focus-visible, .shop-bar a:focus-visible {
+  outline: 2px solid #ffbc57;
+  outline-offset: 3px;
+}
+@media (max-width: 900px) {
+  .reviews-inner { display: block; padding: 1.2rem 0 1.4rem; }
+  .reviews-heading { padding: 0 1.25rem 1rem; gap: .5rem; }
+  .reviews-heading h2 { font-size: clamp(1.03rem, 5.1vw, 1.28rem); }
+  .review-list li { padding-inline: 1.25rem; }
+}
 @media (max-width:767px){
+ .shop-hero { min-height: min(74svh, 660px); }
+ .shop-hero h1 { font-size: clamp(2.8rem, 15vw, 4.6rem); line-height: 1.06; }
+ .shop-hero p { line-height: 1.43; text-wrap: pretty; }
+ .shop-actions { display: grid; grid-template-columns: 1fr 1.15fr; gap: .625rem; }
+ .shop-actions a { padding: .875rem .25rem; font-size: clamp(.9rem,4.1vw,1.1rem); min-height: 54px; letter-spacing: .035em; gap: .35rem; }
+ .shop-actions svg { width: 1.1rem; }
+ .shop-status { font-size: .975rem; }
+ .shop-status span { margin-left: .3rem; }
+ .public-shop:has(nav button[aria-expanded="true"]) .shop-bar {display:none}
  .public-shop {padding-bottom:calc(62px + env(safe-area-inset-bottom))}
  .public-shop .shop-bar {background:#141414;display:grid;grid-template-columns:1fr 1fr;gap:6px;position:fixed;inset:auto 0 0;z-index:45;padding:7px 10px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -2px 12px #0003;}
  .shop-bar a{border:1px solid #aaa;display:grid;place-items:center;color:white;min-height:48px;font:600 16px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.035em}
@@ -152,3 +250,14 @@
  .public-shop:has(input:focus,textarea:focus) .shop-bar {display:none}
 }
 @media(prefers-reduced-motion:reduce){.public-shop .animate-fade-in-up{opacity:1;animation:none}}
+@keyframes reveal-actions { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@media (prefers-reduced-motion:no-preference) {
+  .shop-bar { animation: reveal-actions 210ms cubic-bezier(.2,.8,.25,1); }
+}
+@media (max-width:359px){
+  .shop-status {font-size: .9rem}
+  .shop-status span {display: block; margin: 0; font-size: .8rem}
+  .shop-actions svg {display: none}
+  .shop-actions a {letter-spacing: .015em}
+  .shop-hero > div.relative {padding-top: 5.1rem}
+}

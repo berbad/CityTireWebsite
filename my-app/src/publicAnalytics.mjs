@@ -29,6 +29,7 @@ function channel() {
 }
 let source;
 export function track(action, placement = 'page', path = window.location.pathname) {
+  if (typeof __SHOP_PREVIEW__ !== 'undefined' && __SHOP_PREVIEW__) return;
   if (!['call', 'directions', 'form'].includes(action)) return;
   try {
     const page = publicPath(path);

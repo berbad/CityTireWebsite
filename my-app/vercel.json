@@ -5,7 +5,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "build",
   "rewrites": [
-    { "source": "/favicon.ico", "destination": "/o.jpg" },
+    { "source": "/favicon.ico", "destination": "/shop-logo.jpg" },
     {
       "source": "/api/:path*",
       "destination": "/api/gateway?route=:path*"
@@ -28,23 +28,23 @@
     },
     {
       "source": "/login",
-      "destination": "/index.html"
+      "destination": "/meta/app.html"
     },
     {
       "source": "/register",
-      "destination": "/index.html"
+      "destination": "/meta/app.html"
     },
     {
       "source": "/admin",
-      "destination": "/index.html"
+      "destination": "/meta/app.html"
     },
     {
       "source": "/admin/:path*",
-      "destination": "/index.html"
+      "destination": "/meta/app.html"
     },
     {
       "source": "/recover",
-      "destination": "/index.html"
+      "destination": "/meta/app.html"
     },
     {
       "source": "/services/:slug",
