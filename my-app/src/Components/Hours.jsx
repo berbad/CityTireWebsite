@@ -8,12 +8,14 @@ export function hoursStatus(date){
  return 'Closed · Opens '+(hour<start?'at '+start:'tomorrow at '+(i===6?9:8))+' AM';
 }
 function useShopTime(){
- const [date,setDate]=React.useState(()=>new Date());
- React.useEffect(()=>{const timer=setInterval(()=>setDate(new Date()),30000);return()=>clearInterval(timer)},[]);
+ // The static page must never advertise yesterday's opening status.
+ const [date,setDate]=React.useState(null);
+ React.useEffect(()=>{const update=()=>setDate(new Date());update();const timer=setInterval(update,30000);return()=>clearInterval(timer)},[]);
  return date;
 }
 export function OpenStatus(){
- return <div className="font-body text-white font-semibold mb-4">{hoursStatus(useShopTime())} <span className="text-sm text-gray-400">Chicago time</span></div>;
+ const date=useShopTime();
+ return <div className="shop-status font-body text-white font-semibold mb-4">{date ? <>{hoursStatus(date)} <span className="text-sm text-gray-400">Chicago time</span></> : '5112 N Lincoln Ave, Chicago'}</div>;
 }
 const Hours = ({ compact = false }) => {
   const hours = [
@@ -26,7 +28,7 @@ const Hours = ({ compact = false }) => {
     { day: "Sat", full: "Saturday", time: "8:00 AM – 4:00 PM" },
   ];
 
-  const currentDay = useShopTime().toLocaleString("en-US", { timeZone:"America/Chicago",weekday: "short" });
+  const currentDay = useShopTime()?.toLocaleString("en-US", { timeZone:"America/Chicago",weekday: "short" });
 
   if (compact) {
     return (

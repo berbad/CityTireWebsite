@@ -60,7 +60,7 @@ function App() {
         </Routes>
       </main>
       <Footer />
-      <MobileCallButton />
+      <MobileCallButton key={pathname} home={publicPath(pathname) === '/'} />
     </div>
   );
 }

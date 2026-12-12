@@ -2,7 +2,7 @@ import React from "react";
 
 const FeatureCard = ({ icon, title, description }) => {
   return (
-    <div className="flex flex-col items-center text-center p-6 opacity-0 animate-fade-in-up">
+    <div className="flex flex-col items-center text-center p-6">
       <div className="w-16 h-16 bg-tire-red/10 border border-tire-red/30 rounded-full flex items-center justify-center mb-4">
         <span className="text-3xl">{icon}</span>
       </div>

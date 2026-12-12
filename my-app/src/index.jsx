@@ -7,12 +7,17 @@ import { Analytics } from "@vercel/analytics/react";
 
 import { beforeSendPublic } from './publicAnalytics.mjs';
 
-const root = ReactDOM.createRoot(document.getElementById("root"));
-root.render(
+const root = document.getElementById("root");
+const site = (
   <React.StrictMode>
     <Router>
       <App />
-      <Analytics beforeSend={beforeSendPublic} />
+      {!__SHOP_PREVIEW__ && <Analytics beforeSend={beforeSendPublic} />}
     </Router>
-  </React.StrictMode>,
+  </React.StrictMode>
 );
+if (root.dataset.page === "home" && /^\/(home\/?)?$/.test(location.pathname)) {
+  ReactDOM.hydrateRoot(root, site);
+} else {
+  ReactDOM.createRoot(root).render(site);
+}

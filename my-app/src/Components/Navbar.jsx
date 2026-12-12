@@ -10,7 +10,8 @@ const Navbar = () => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 20);
     };
-    window.addEventListener("scroll", handleScroll);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -35,7 +36,7 @@ const Navbar = () => {
     <nav
       className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${
         scrolled || isOpen
-          ? "bg-tire-black/95 backdrop-blur-md shadow-lg shadow-black/30"
+          ? "bg-tire-black md:bg-tire-black/95 md:backdrop-blur-md shadow-lg shadow-black/30"
           : "bg-transparent"
       }`}
     >
@@ -44,12 +45,14 @@ const Navbar = () => {
           <Link to="/" className="flex items-center gap-3 group">
             <div className="w-10 h-10 bg-tire-red rounded-sm flex items-center justify-center transition-transform group-hover:scale-110">
               <img
-                src={`${import.meta.env.BASE_URL}o.jpg`}
+                src={`${import.meta.env.BASE_URL}shop-logo.jpg`}
+                width="40"
+                height="40"
                 alt="City Tire Shop logo"
                 className="w-full h-full rounded-sm object-cover"
               />
             </div>
-            <div className="hidden sm:block">
+            <div>
               <span className="font-heading text-xl font-bold text-white tracking-wider">
                 CITY TIRE
               </span>
@@ -98,6 +101,7 @@ const Navbar = () => {
             onClick={() => setIsOpen(!isOpen)}
             className="md:hidden relative w-10 h-10 flex items-center justify-center text-white"
             aria-label="Toggle menu"
+            aria-expanded={isOpen}
           >
             <div className="flex flex-col gap-1.5">
               <span
@@ -120,6 +124,7 @@ const Navbar = () => {
         </div>
 
         <div
+          aria-hidden={!isOpen}
           className={`md:hidden overflow-hidden transition-all duration-300 ${
             isOpen ? "max-h-96 pb-6" : "max-h-0"
           }`}
@@ -129,6 +134,7 @@ const Navbar = () => {
               <Link
                 key={link.to}
                 to={link.to}
+                tabIndex={isOpen ? 0 : -1}
                 className={`font-heading text-base uppercase tracking-[0.15em] px-4 py-3 rounded-sm transition-colors ${
                   isActive(link.to)
                     ? "text-tire-red bg-tire-gray-dark"
