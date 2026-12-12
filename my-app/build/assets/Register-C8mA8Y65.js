@@ -1,1 +1,0 @@
-import"./rolldown-runtime-XKyaHtl9.js";import{n as e,o as t,r as n}from"./index-CS4KOZ81.js";t();var r=e();function i(){return(0,r.jsx)(n,{to:`/login`,replace:!0})}export{i as default};

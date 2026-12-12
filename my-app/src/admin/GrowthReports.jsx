@@ -226,7 +226,7 @@ export function GrowthReportDetail({
 }) {
   const read = useRead(load, onError, id);
   const report = read.value;
-  const [choice, setChoice] = useState('not_started'),
+  const [draftStatus, setChoice] = useState(null),
     [saving, setSaving] = useState(false),
     [saved, setSaved] = useState(false);
   const mutation = useRef(null),
@@ -237,12 +237,13 @@ export function GrowthReportDetail({
       alive.current = false;
     };
   }, []);
-  useEffect(() => {
-    if (report) {
-      setChoice(report.recommendation?.status || 'not_started');
-      mutation.current = null;
-    }
-  }, [report]);
+  // Derive the initial choice synchronously so an effect cannot overwrite a quick edit.
+  const choice = draftStatus ?? report?.recommendation?.status ?? 'not_started';
+  function confirmStatus(next) {
+    read.setValue(next);
+    setChoice(null);
+    mutation.current = null;
+  }
   async function submit(event) {
     event.preventDefault();
     if (saving || !report?.recommendation) return;
@@ -258,9 +259,8 @@ export function GrowthReportDetail({
     try {
       const next = await save(id, body);
       if (alive.current) {
-        read.setValue(next);
+        confirmStatus(next);
         setSaved(true);
-        mutation.current = null;
       }
     } catch (problem) {
       if (!alive.current) return;
@@ -270,7 +270,7 @@ export function GrowthReportDetail({
         try {
           const next = await load(id);
           if (alive.current) {
-            read.setValue(next);
+            confirmStatus(next);
             read.setError('This status changed elsewhere. The latest saved status is shown.');
           }
         } catch (reloadError) {
