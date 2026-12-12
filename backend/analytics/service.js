@@ -38,14 +38,25 @@ function createAnalytics({ connect, config = {}, clock = () => new Date(), fetch
       const incoming = await fetchPageviews({ ...window, token, projectId: config.projectId, teamId: config.teamId, fetchImpl });
       let segmentFields={};
       if(config.segments){
+       const {breakdown,reconciles}=require('./segments');
+       const options={token,projectId:config.projectId,teamId:config.teamId,fetchImpl};
        try{
-        const segments=await require('./segments').breakdown({...window,token,projectId:config.projectId,teamId:config.teamId,fetchImpl});
-        if(segments)for(const [i,all] of segments.groups.all.entries()){
-          const views=incoming.slice(i*14,(i+1)*14).reduce((s,row)=>s+row.pageviews,0);
-          if(views!==Object.values(all).reduce((a,b)=>a+b,0)||Object.values(segments.groups).some(pair=>Object.entries(pair[i]).some(([path,n])=>n>(all[path]||0))))throw Error('inconsistent totals');
-        }
+        const segments=await breakdown({...window,...options});
+        if(segments&&!reconciles(segments,incoming))throw Error('inconsistent totals');
         segmentFields={segments,segmentError:false};
        }catch{segmentFields={segmentError:true};}
+       // Weekly reports cover two full Monday–Sunday weeks, not the page table's 14-day buckets.
+       const week = require('../reports/evidence').reportWeek(now);
+       if(week.previousStart>=window.start && week.end<=window.end &&
+          (locked.reportSegments?.end!==week.end || !reconciles(locked.reportSegments,incoming))){
+         try {
+           const report=await breakdown({...options,weekly:true,start:week.previousStart,end:week.end});
+           if(!reconciles(report,incoming))throw Error('inconsistent weekly totals');
+           segmentFields.reportSegments=report;
+         } catch {
+           segmentFields.reportSegments=null;
+         }
+       }
       }
       const rows = new Map((locked.rows || []).map(row => [row.date, row]));
       incoming.forEach(row => rows.set(row.date, row));

@@ -7,6 +7,7 @@ export const METRICS = [
 export const PROFILE_METRICS = [...METRICS,{key:'maps',label:'Maps impressions',explanation:'Business Profile impressions on Google Maps, across desktop and mobile.'},{key:'search',label:'Search impressions',explanation:'Business Profile impressions in Google Search, across desktop and mobile.'}];
 export const RANGES = [{ key:'7d',label:'7 days' },{ key:'30d',label:'30 days' },{ key:'90d',label:'90 days' },{ key:'12m',label:'12 months' }];
 const DAY=86400000;
+export const WEBSITE_RANGES = [RANGES[0], {key:'28d',label:'28 days'}, ...RANGES.slice(1)];
 const iso = date => date.toISOString().slice(0,10);
 const utc = day => new Date(`${day}T00:00:00Z`);
 const shift = (day, days) => iso(new Date(+utc(day)+days*DAY));
@@ -20,7 +21,7 @@ export function chicagoDay(now) {
 function daysBetween(start,end) { const days=[]; for(let day=start;day<=end;day=shift(day,1))days.push(day);return days; }
 function priorYear(day) { const next=`${Number(day.slice(0,4))-1}${day.slice(4)}`;return validDate(next)?next:null; }
 export function getPeriods(range='30d',comparison='previous',now=new Date(),timeZone='America/Chicago') {
-  if(!RANGES.some(r=>r.key===range)||!['previous','year'].includes(comparison))throw new Error('Unsupported reporting period.');
+  if(!(timeZone==='UTC'?WEBSITE_RANGES:RANGES).some(r=>r.key===range)||!['previous','year'].includes(comparison))throw new Error('Unsupported reporting period.');
   const today=timeZone==='UTC'?iso(now):chicagoDay(now); let start,end,previousStart,previousEnd;
   if(range==='12m') {
     const d=utc(today);const year=d.getUTCFullYear(),month=d.getUTCMonth();

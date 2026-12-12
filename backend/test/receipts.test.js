@@ -124,6 +124,22 @@ test('public actions accept only known anonymous fields and count each event onc
  assert.deepEqual((await request('/api/rating')).body,{rating:null});
 });
 
+test('actions use the requested complete UTC dates and never count old view events',async()=>{
+ const events=db.connection.collection('public_actions');
+ await events.insertMany([
+  ['2026-10-18T23:59:59.999Z','call'],['2026-10-19T00:00:00Z','call'],
+  ['2026-10-25T23:59:59.999Z','directions'],['2026-10-25T18:00:00Z','view'],
+  ['2026-10-26T00:00:00Z','directions'],
+ ].map(([at,action])=>({at:new Date(at),action,page:'/',source:'Google',device:'Mobile',placement:'header',weekday:'Mon',hour:'12'})));
+ const path='/api/analytics/actions?start=2026-10-19&end=2026-10-25';
+ const response=await request(path);
+ assert.equal(response.status,200);
+ assert.deepEqual(response.body.total,{call:1,directions:1,form:0});
+ assert.deepEqual(response.body.page['/'],response.body.total);
+ assert.equal(response.body.first,'2026-10-18T23:59:59.999Z');
+ for(const query of ['start=2026-10-19','end=2026-10-19','start=2026-10-19&end=2026-10-26','start=2026-02-30&end=2026-03-02','start=2026-10-19&end=2026-10-15','start=2025-01-01&end=2026-10-25','start=2026-10-19&end=2026-10-25&days=7'])
+  assert.equal((await request('/api/analytics/actions?'+query)).status,400);
+});
 test('private logs handle retries, reject stale edits, and keep campaign and competitor records distinct',async()=>{
  const add=body=>request('/api/shop/log',{method:'POST',body});
  const b={version:0,name:'Example',date:'2026-10-25'};

@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { parseMetrics, metrics, fetchProfile, readGoogle, syncGoogle } = require('../analytics/google');
-const { breakdown } = require('../analytics/segments');
+const { breakdown, reconciles } = require('../analytics/segments');
 const { openDatabase } = require('./helpers/database');
 const { signals } = require('../reports/signals');
 const { buildEvidence } = require('../reports/evidence');
@@ -74,6 +74,17 @@ test('segment groups use separate verified buckets in both periods', async () =>
   const result = await breakdown({ ...opts, fetchImpl });
   assert.equal(result.groups.us[1]['/services'], 7);
   assert.equal(result.split, '2026-11-23');
+  const weekly = await breakdown({ ...opts, start: '2026-11-23', weekly: true, fetchImpl });
+  assert.equal(weekly.split, '2026-11-30');
+  assert.deepEqual(Object.keys(weekly.groups), ['all', 'google']);
+  const days = Array.from({ length: 14 }, (_, i) => ({
+    date: new Date(Date.UTC(2026, 10, 23 + i)).toISOString().slice(0, 10),
+    pageviews: 1,
+  }));
+  assert.equal(reconciles(weekly, days), true);
+  assert.equal(reconciles(weekly, days.slice(1)), false);
+  weekly.groups.google[1]['/services'] = 8;
+  assert.equal(reconciles(weekly, days), false);
   await assert.rejects(() => breakdown({ ...opts, fetchImpl: async () => Response.json({}) }));
 });
 test('Google sync excludes customer information, expires and handles disconnected sources', async (t) => {
@@ -127,7 +138,22 @@ test('signals are limited to fixed facts including calls outside Chicago hours a
     ]);
   await signals(db, evidence, [], snapshot);
   assert.equal(evidence.facts.find((f) => f.id === 'current_after_hours').value, 1);
-  assert(!evidence.blockedTopics.includes('seasonal'));
+  assert(evidence.blockedTopics.includes('seasonal'));
+  assert(!evidence.facts.some((f) => f.id === 'current_google'));
+  snapshot.reportSegments = {
+    start: '2026-11-23',
+    split: '2026-11-30',
+    end: '2026-12-06',
+    groups: {
+      all: [{ '/': 35 }, { '/': 32, '/services/seasonal-change': 3 }],
+      google: [{}, { '/': 9 }],
+    },
+  };
+  const withPages = buildEvidence({ snapshot, now });
+  await signals(db, withPages, [], snapshot);
+  assert(!withPages.blockedTopics.includes('seasonal'));
+  assert.equal(withPages.facts.find((f) => f.id === 'current_seasonal').value, 3);
+  assert.equal(withPages.facts.find((f) => f.id === 'current_google').value, 9);
   assert(evidence.blockedTopics.includes('directions'));
   assert(!JSON.stringify(evidence).includes('sensitive'));
 });

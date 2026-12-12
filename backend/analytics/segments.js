@@ -8,16 +8,17 @@ const segments = {
   us: " and country eq 'US'",
   google: " and referrerHostname eq 'google.com'",
 };
-async function breakdown({ token, projectId, teamId, start, end, fetchImpl = fetch }) {
+async function breakdown({ token, projectId, teamId, start, end, fetchImpl = fetch, weekly = false }) {
+  const span = (weekly ? 7 : 14) * DAY;
   const first = Date.parse(start),
     until = Date.parse(end) + DAY;
-  if (until - first !== 28 * DAY) return null;
+  if (until - first !== 2 * span) return null;
   const signal = AbortSignal.timeout(6000);
-  const result = { start, end, split: date(first + 14 * DAY), groups: {} };
+  const result = { start, end, split: date(first + span), groups: {} };
   async function query(extra, index) {
     const filter = FILTER + extra,
-      since = first + 14 * DAY * index,
-      to = since + 14 * DAY;
+      since = first + span * index,
+      to = since + span;
     const url = new URL('https://api.vercel.com/v1/query/web-analytics/visits/aggregate');
     url.search = new URLSearchParams({
       projectId,
@@ -69,8 +70,30 @@ async function breakdown({ token, projectId, teamId, start, end, fetchImpl = fet
   }
   // A single dimension per response avoids truncation of sparse date/path combinations.
   for (const [key, filter] of Object.entries(segments)) {
+    if (weekly && key !== 'all' && key !== 'google') continue;
     result.groups[key] = await Promise.all([query(filter, 0), query(filter, 1)]);
   }
   return result;
 }
-module.exports = { breakdown };
+// Never display a breakdown or use it as report evidence unless both halves
+// reconcile with the Vercel daily totals for those exact dates.
+function reconciles(detail, rows) {
+  if (!detail?.groups?.all || detail.groups.all.length !== 2) return false;
+  return detail.groups.all.every((all, i) => {
+    const start = i ? detail.split : detail.start;
+    const end = i ? detail.end : date(Date.parse(detail.split) - DAY);
+    const days = rows.filter((r) => r.date >= start && r.date <= end);
+    return (
+      days.length === (Date.parse(end) - Date.parse(start)) / DAY + 1 &&
+      days.reduce((n, r) => n + r.pageviews, 0) === Object.values(all).reduce((a, b) => a + b, 0) &&
+      Object.values(detail.groups).every(
+        (pair) =>
+          pair[i] &&
+          Object.entries(pair[i]).every(
+            ([path, n]) => Number.isSafeInteger(n) && n >= 0 && n <= (all[path] || 0),
+          ),
+      )
+    );
+  });
+}
+module.exports = { breakdown, reconciles };

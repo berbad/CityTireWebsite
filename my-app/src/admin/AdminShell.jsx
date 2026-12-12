@@ -1,5 +1,5 @@
 import { Inventory, Records, Performance } from './Shop';
-import { Actions, Warnings, GoogleStatus } from './Insights';
+import { Warnings, GoogleStatus } from './Insights';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from './api';
@@ -285,16 +285,14 @@ export default function AdminShell() {
         ) : (
           <>
             <Warnings onError={onError} />
-            <Actions onError={onError} />
-            <div className="ct-links">
-              <AnalyticsOverview collapsible onError={onError} />
+            <AnalyticsOverview collapsible onError={onError}>
               <GrowthReportCard
                 compact
                 onOpen={(id) => navigate(`/admin/reports/${id}`)}
                 onHistory={() => changeSection('Reports')}
                 onError={onError}
               />
-            </div>
+            </AnalyticsOverview>
           </>
         )}
       </main>

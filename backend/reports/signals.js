@@ -1,9 +1,11 @@
 const { shift } = require('./evidence');
+const { actionStart } = require('../analytics/actions');
+const { reconciles } = require('../analytics/segments');
 // Only aggregate, fixed-name counters enter a report. No customer fields, free text, or URLs.
 async function signals(db, evidence, history, snapshot) {
   const { week, facts, blockedTopics } = evidence;
   const collection = db.collection('public_actions');
-  const first = await collection.findOne({}, { sort: { at: 1 }, projection: { at: 1 } });
+  const first = await actionStart(db);
   const since = new Date(week.previousStart + 'T00:00:00Z'),
     until = new Date(week.id + 'T00:00:00Z');
   const serviceIds = {
@@ -26,43 +28,55 @@ async function signals(db, evidence, history, snapshot) {
     after_hours: 'Call taps outside regular hours',
     google: 'Page views referred by Google',
   };
-  if (first?.at <= since) {
-    const totals = [{}, {}];
-    for await (const row of collection.find({ at: { $gte: since, $lt: until } })) {
+  const totals = [{}, {}];
+  const segments = snapshot.reportSegments;
+  if (
+    segments?.start === week.previousStart &&
+    segments.split === week.start &&
+    segments.end === week.end &&
+    segments.groups?.google &&
+    reconciles(segments, snapshot.rows)
+  ) {
+    for (const i of [0, 1]) {
+      const all = segments.groups.all[i];
+      for (const [page, id] of Object.entries(serviceIds)) totals[i][id] = all[page] || 0;
+      totals[i].services = Object.values(serviceIds).reduce((sum, id) => sum + totals[i][id], 0);
+      totals[i].google = Object.values(segments.groups.google[i]).reduce((a, b) => a + b, 0);
+    }
+  }
+  if (first && first <= since) {
+    for await (const row of collection.find({
+      at: { $gte: since, $lt: until },
+      action: { $in: ['call', 'directions', 'form'] },
+    })) {
       const bucket = totals[Number(row.at.toISOString().slice(0, 10) >= week.start)];
       const hit = (k) => {
         bucket[k] = (bucket[k] || 0) + 1;
       };
-      if (row.action === 'view') {
-        if (row.page.startsWith('/services/')) hit('services');
-        if (Object.hasOwn(serviceIds, row.page)) hit(serviceIds[row.page]);
-        if (row.source === 'Google') hit('google');
-      } else {
-        hit(row.action);
-        if (
-          row.action === 'call' &&
-          (+row.hour < (row.weekday === 'Sun' ? 9 : 8) ||
-            +row.hour >= (row.weekday === 'Sun' ? 14 : row.weekday === 'Sat' ? 16 : 18))
-        )
-          hit('after_hours');
-      }
+      hit(row.action);
+      if (
+        row.action === 'call' &&
+        (+row.hour < (row.weekday === 'Sun' ? 9 : 8) ||
+          +row.hour >= (row.weekday === 'Sun' ? 14 : row.weekday === 'Sat' ? 16 : 18))
+      )
+        hit('after_hours');
     }
-    for (const [key, label] of Object.entries(definitions)) {
-      if (!totals[0][key] && !totals[1][key]) continue;
-      for (const i of [1, 0])
-        facts.push({
-          id: (i ? 'current_' : 'previous_') + key,
-          label: (i ? '' : 'Previous week · ') + label,
-          unit: 'events',
-          value: totals[i][key] || 0,
-          start: i ? week.start : week.previousStart,
-          end: i ? week.end : week.previousEnd,
-        });
-    }
-    evidence.limitations.push(
-      'Browser activity may be missed or repeated. Google referrals are separate from Business Profile impressions.',
-    );
+    evidence.limitations.push('Browser action tracking can miss or repeat taps and forms.');
   }
+  for (const [key, label] of Object.entries(definitions)) {
+    if (!totals[0][key] && !totals[1][key]) continue;
+    for (const i of [1, 0])
+      facts.push({
+        id: (i ? 'current_' : 'previous_') + key,
+        label: (i ? '' : 'Previous week · ') + label,
+        unit: ['call', 'directions', 'form', 'after_hours'].includes(key) ? 'events' : 'pageviews',
+        value: totals[i][key] || 0,
+        start: i ? week.start : week.previousStart,
+        end: i ? week.end : week.previousEnd,
+      });
+  }
+  if (totals.some((t) => t.google))
+    evidence.limitations.push('Google referrals are separate from Business Profile impressions.');
   const last = history.find(
     (h) => h.recommendation?.status === 'completed' && h.statusHistory?.at(-1)?.to === 'completed',
   );

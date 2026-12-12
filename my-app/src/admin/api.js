@@ -24,7 +24,7 @@ async function call(path, { method = 'GET', body, pdf = false } = {}) {
 export const api = {
  health:()=>call("/analytics/health"),
  google:()=>call('/analytics/google'),
- actions:days=>call('/analytics/actions?days='+days),
+ actions:period=>call('/analytics/actions?'+period),
  shop:type=>call('/shop/'+type),
  updateShop:(type,body)=>call('/shop/'+type,{method:'POST',body}),
  performance:period=>call('/shop/performance?period='+encodeURIComponent(period)),
