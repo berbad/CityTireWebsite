@@ -33,14 +33,38 @@ function ReviewList({ copy = false }) {
 
 export default function ReviewStrip() {
   const rail = useRef(null);
-  const [paused, setPaused] = useState(true);
-  const [hovered, setHovered] = useState(false);
+  const holds = useRef(new Set());
+  const [held, setHeld] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(true);
   const [visible, setVisible] = useState(false);
+
+  function hold(key, active) {
+    if (active) holds.current.add(key);
+    else holds.current.delete(key);
+    setHeld(holds.current.size > 0);
+  }
+  function startPress(event) {
+    if (event.button !== 0) return;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    hold(event.pointerId, true);
+  }
+  function endPress(event) {
+    hold(event.pointerId, false);
+  }
+  function endTouch(event) {
+    // Native scrolling can cancel a pointer before the finger actually lifts.
+    const remaining = Array.from(event.touches).some(touch => event.currentTarget.contains(touch.target));
+    hold('touch', remaining);
+  }
+
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const sync = () => setPaused(preference.matches);
+    const sync = () => setReducedMotion(preference.matches);
+    const clear = () => { holds.current.clear(); setHeld(false); };
     sync();
     preference.addEventListener('change', sync);
+    window.addEventListener('blur', clear);
+    document.addEventListener('visibilitychange', clear);
     const observer = window.IntersectionObserver && new IntersectionObserver(([entry]) => {
       setVisible(entry.isIntersecting);
     });
@@ -48,12 +72,14 @@ export default function ReviewStrip() {
     else setVisible(true);
     return () => {
       preference.removeEventListener('change', sync);
+      window.removeEventListener('blur', clear);
+      document.removeEventListener('visibilitychange', clear);
       observer?.disconnect();
     };
   }, []);
 
   useEffect(() => {
-    if (paused || hovered || !visible) return;
+    if (held || reducedMotion || !visible) return;
     const node = rail.current;
     let last, frame;
     let x = node.scrollLeft;
@@ -75,33 +101,33 @@ export default function ReviewStrip() {
     }
     frame = requestAnimationFrame(advance);
     return () => { cancelAnimationFrame(frame); size?.disconnect(); };
-  }, [paused, hovered, visible]);
+  }, [held, reducedMotion, visible]);
 
   return (
     <section className="reviews" aria-labelledby="review-heading">
       <div className="reviews-inner">
         <div className="reviews-heading">
-          <div>
-            <h2 id="review-heading">What our customers say</h2>
-            <a href={listing} target="_blank" rel="noopener noreferrer">
-              Five-star reviews on Unilocal
-              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none"
-                stroke="currentColor" strokeWidth="1.6"><path d="M3 13 13 3M4 3h9v9" /></svg>
-            </a>
-          </div>
-          <button type="button" aria-label={paused ? 'Play reviews' : 'Pause reviews'}
-            onClick={() => setPaused(value => !value)}>
-            <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true">
-              <path d={paused ? 'M5 2.5 17 10 5 17.5Z' : 'M4 3h4v14H4zM12 3h4v14h-4z'} />
-            </svg>
-          </button>
+          <h2 id="review-heading">What our customers say</h2>
+          <a href={listing} target="_blank" rel="noopener noreferrer">
+            Five-star reviews on Unilocal
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none"
+              stroke="currentColor" strokeWidth="1.6"><path d="M3 13 13 3M4 3h9v9" /></svg>
+          </a>
         </div>
         <div className="review-window" ref={rail} role="region" aria-label="Selected reviews" tabIndex={0}
-          onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(true); }}
-          onPointerLeave={() => setHovered(false)}
-          onPointerDown={() => setPaused(true)}
-          onFocus={() => setPaused(true)}
-          onWheel={event => { if (event.deltaX) setPaused(true); }}>
+          aria-description="Hold a finger or the space bar to pause. Release to resume."
+          onPointerDown={startPress}
+          onPointerUp={endPress}
+          onPointerCancel={endPress}
+          onLostPointerCapture={endPress}
+          onTouchStart={() => hold('touch', true)}
+          onTouchEnd={endTouch}
+          onTouchCancel={endTouch}
+          onKeyDown={event => {
+            if (event.key === ' ') { event.preventDefault(); hold('space', true); }
+          }}
+          onKeyUp={event => { if (event.key === ' ') hold('space', false); }}
+          onBlur={() => hold('space', false)}>
           <ReviewList />
           <ReviewList copy />
         </div>

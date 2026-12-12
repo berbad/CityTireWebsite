@@ -58,13 +58,68 @@ test('the fixed bar only appears past the introduction with no other call button
   assert.deepEqual(observer.targets,[]);
 });
 
-test('reviews have one accessible list, real source attribution and reduced-motion playback controls', () => {
+test('reviews have one accessible list, source attribution and no playback buttons', () => {
   const v=render(React.createElement(MemoryRouter,null,React.createElement(app)));
   const strip=v.getByRole('region',{name:'Selected reviews'});
   assert.equal(v.getAllByRole('img',{name:'5 out of 5 stars'}).length,4);
   assert.match(v.getByRole('link',{name:/Unilocal/}).href,/unilocal.net\/united-states\/chicago\/city-tire-repair-shop/);
-  fireEvent.click(v.getByRole('button',{name:'Play reviews'}));
-  assert.ok(v.getByRole('button',{name:'Pause reviews'}));
-  fireEvent.pointerDown(strip);
-  assert.ok(v.getByRole('button',{name:'Play reviews'}));
+  assert.equal(v.queryAllByRole('button',{name:/play reviews|pause reviews/i}).length,0);
+  const observer=observers.find(o=>o.targets.includes(strip));
+  // The mocked browser requests reduced motion. It should stay manually swipeable.
+  act(()=>observer.cb([{isIntersecting:true}]));
+  fireEvent.touchStart(strip);
+  fireEvent.touchEnd(strip);
+  assert.equal(strip.scrollLeft,0);
+});
+
+test('the ticker pauses only during holds and continues from the release position', t => {
+  const frames=new Map();
+  let id=0;
+  globalThis.requestAnimationFrame=fn=>{frames.set(++id,fn);return id;};
+  globalThis.cancelAnimationFrame=key=>frames.delete(key);
+  t.after(()=>{delete globalThis.requestAnimationFrame;delete globalThis.cancelAnimationFrame;});
+  t.mock.method(window,'matchMedia',()=>({matches:false,addEventListener(){},removeEventListener(){}}));
+  const v=render(React.createElement(MemoryRouter,null,React.createElement(app)));
+  const strip=v.getByRole('region',{name:'Selected reviews'});
+  t.mock.method(strip.firstElementChild,'getBoundingClientRect',()=>({width:1200}));
+  const observer=observers.find(o=>o.targets.includes(strip));
+  act(()=>observer.cb([{isIntersecting:true}]));
+  const step=now=>{
+    assert.equal(frames.size,1);
+    const [[key,fn]]=frames;
+    frames.delete(key);
+    fn(now);
+  };
+  step(10);step(50);
+  assert.ok(strip.scrollLeft>0);
+  fireEvent.pointerEnter(strip,{pointerType:'mouse'});
+  fireEvent.focus(strip);
+  fireEvent.wheel(strip,{deltaX:40});
+  assert.equal(frames.size,1);
+  fireEvent.pointerDown(strip,{pointerId:1,pointerType:'touch'});
+  fireEvent.touchStart(strip);
+  assert.equal(frames.size,0);
+  // A browser can cancel pointer capture as it starts handling a native swipe.
+  fireEvent.pointerCancel(strip,{pointerId:1,pointerType:'touch'});
+  assert.equal(frames.size,0);
+  strip.scrollLeft=210;
+  fireEvent.touchEnd(strip,{touches:[]});
+  step(1000);step(1040);
+  assert.ok(strip.scrollLeft>210 && strip.scrollLeft<213);
+  fireEvent.pointerDown(strip,{pointerId:2,pointerType:'mouse'});
+  assert.equal(frames.size,0);
+  fireEvent.pointerUp(strip,{pointerId:2,pointerType:'mouse'});
+  assert.equal(frames.size,1);
+  fireEvent.touchStart(strip);
+  fireEvent.touchCancel(strip);
+  assert.equal(frames.size,1);
+  fireEvent.pointerDown(strip,{pointerId:3});
+  fireEvent.blur(window);
+  assert.equal(frames.size,1);
+  fireEvent.keyDown(strip,{key:' '});
+  assert.equal(frames.size,0);
+  fireEvent.keyUp(strip,{key:' '});
+  assert.equal(frames.size,1);
+  v.unmount();
+  assert.equal(frames.size,0);
 });
