@@ -9,7 +9,7 @@ import About from './pages/About';
 import Services from './pages/Services';
 import Contact from './pages/Contact';
 import Service from './pages/Service';
-import { publicPath, track, trackLink } from './publicAnalytics.mjs';
+import { publicPath, trackLink } from './publicAnalytics.mjs';
 import { routes, canonical } from './services.mjs';
 const Admin = React.lazy(() => import('./admin/AdminShell'));
 const Recovery = React.lazy(() => import('./admin/Recovery'));
@@ -17,12 +17,9 @@ const Register = React.lazy(() => import('./pages/Register'));
 function App() {
   const { pathname } = useLocation();
   const privateArea = /^\/(admin(?:\/|$)|login\/?$|register\/?$|recover\/?$)/.test(pathname);
-  const last = React.useRef(null);
   React.useEffect(() => {
     const page = publicPath(pathname);
     const meta = routes[page];
-    if (meta && last.current !== pathname) track('view', 'page', pathname);
-    last.current = pathname;
     document.title = meta?.[0] || 'City Tire · Shop admin';
     document
       .querySelector('meta[name="robots"]')

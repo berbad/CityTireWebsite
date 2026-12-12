@@ -14,6 +14,8 @@ The owner requested a preview before release. Keep master, live accounts, receip
 
 ## Connections and data
 
+Website activity and the expanded trend share the same saved Vercel page views and complete UTC dates. The default is 30 days. The page breakdown is available for 28 days when its totals reconcile with those dates. Private action breakdowns only count call taps, direction taps and accepted forms. The first recorded tracking time is retained for coverage, including when old events expire. Weekly traffic facts use matching Vercel weeks. Incomplete action history is excluded from weekly comparisons.
+
 The current Google decision is unknown. Check the original project under APIs & Services in [Google Cloud](https://console.cloud.google.com/apis/dashboard) and compare its Business Profile API quota with [Google’s access guidance](https://developers.google.com/my-business/content/prereqs). Once approved, enable Performance and review access, verify the exact location and obtain the owner’s OAuth consent for business.manage with offline access. Keep client_id, client_secret, refresh_token, numeric accountId and locationId as strings in a dedicated AWS secret. Set GOOGLE_PROFILE_SECRET_ID only on the scheduled API function and grant GetSecretValue only for that specific secret. Use a unique secret ID per profile. Test with a verified location before publishing ratings.
 
 The daily job requests Performance metrics and review totals separately. Profile responses expire after three days. Missing dates stay blank. An unavailable or stale rating falls back to the reviews link. Remove the variable and purge that profile's cache on disconnection. Follow the [Google Business Profile policies](https://developers.google.com/my-business/content/policies).

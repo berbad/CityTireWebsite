@@ -11,7 +11,52 @@ before(async()=>{({render,fireEvent,waitFor,cleanup,act}=await import('@testing-
 afterEach(()=>cleanup());after(async()=>{await server?.close();dom.window.close();});
 globalThis.fetch=async url=>{assert.equal(url,'/api/analytics/google');return new Response(JSON.stringify({status:'not_connected',lastSuccessfulAt:null,rows:[]}));};
 const now=new Date('2026-10-26T02:00:00Z');
+test('website summary and expanded trend share one snapshot, cutoff and picker',async t=>{
+ const clock=new Date('2026-12-12T21:54:00Z');
+ let loads=0;
+ const requests=[];
+ const rows=Array.from({length:30},(_,i)=>({date:new Date(Date.UTC(2026,10,12+i)).toISOString().slice(0,10),pageviews:i===0?6:i===1?5:i===2?19:3}));
+ const load=async()=>{loads++;return {status:'connected',timeZone:'UTC',coverageStart:'2026-10-28',rows,lastSuccessfulAt:clock.toISOString()}};
+ t.mock.method(globalThis,'fetch',async path=>{
+   requests.push(path);
+   return Response.json({first:'2026-12-12T21:49:09.000Z',total:{view:5,call:0,directions:0,form:0}});
+ });
+ const v=render(React.createElement(AnalyticsOverview,{collapsible:true,now:clock,websiteLoad:load}));
+ const picker=v.getByRole('combobox',{name:'Activity period'});
+ assert.equal(picker.value,'30d');
+ fireEvent.click(await v.findByRole('button',{name:'Page views 111'}));
+ assert.ok(await v.findByRole('button',{name:'Website page views 111'}));
+ assert.ok(requests.includes('/api/analytics/actions?start=2026-11-12&end=2026-12-11'));
+ assert.ok(v.getByRole('button',{name:'Call taps Unavailable'}));
+ assert.equal(v.queryByRole('button',{name:'Page views 5'}),null);
+ assert.equal(v.queryByRole('group',{name:'Reporting range'}),null);
+ fireEvent.change(picker,{target:{value:'28d'}});
+ assert.ok(await v.findByRole('button',{name:'Page views 100'}));
+ assert.ok(v.getByRole('button',{name:'Website page views 100'}));
+ await waitFor(()=>assert.equal(requests.at(-1),'/api/analytics/actions?start=2026-11-14&end=2026-12-11'));
+ assert.equal(loads,1);
+ fireEvent.change(picker,{target:{value:'90d'}});
+ assert.ok(await v.findByRole('button',{name:'Page views 111 Partial'}));
+ assert.ok(v.getByRole('button',{name:'Website page views 111 Partial'}));
+ fireEvent.change(picker,{target:{value:'12m'}});
+ await waitFor(()=>assert.equal(requests.at(-1),'/api/analytics/actions?start=2025-12-01&end=2026-11-30'));
+});
 const snapshot=(status='connected')=>({status,timeZone:'UTC',coverageStart:'2026-10-24',lastSuccessfulAt:now.toISOString(),lastAttemptAt:now.toISOString(),tokenExpiresAt:'2027-01-01T00:00:00Z',rows:[{date:'2026-10-24',pageviews:0},{date:'2026-10-25',pageviews:13}]});
+test('an empty action range, a real zero and missing page views remain distinct',async t=>{
+ const clock=new Date('2026-12-12T21:54:00Z');
+ const total={call:0,directions:0,form:0,view:800};
+ t.mock.method(globalThis,'fetch',async()=>Response.json({first:'2026-10-01T12:00:00Z',total}));
+ const load=async()=>({status:'connected',timeZone:'UTC',coverageStart:'2026-11-01',
+   lastSuccessfulAt:clock.toISOString(),rows:Array.from({length:7},(_,i)=>({date:'2026-12-'+String(i+5).padStart(2,'0'),pageviews:0}))});
+ const v=render(React.createElement(AnalyticsOverview,{collapsible:true,now:clock,websiteLoad:load}));
+ await v.findByRole('button',{name:'Call taps 0'});
+ fireEvent.change(v.getByRole('combobox',{name:'Activity period'}),{target:{value:'7d'}});
+ fireEvent.click(await v.findByRole('button',{name:'Page views 0'}));
+ assert.ok(await v.findByRole('button',{name:'Website page views 0'}));
+ fireEvent.change(v.getByRole('combobox',{name:'Activity period'}),{target:{value:'12m'}});
+ assert.ok(await v.findByRole('button',{name:'Page views Unavailable'}));
+ assert.ok(v.getByRole('button',{name:'Website page views Unavailable'}));
+});
 test('website periods use UTC while default Google periods remain Chicago',()=>{
  assert.equal(getPeriods('7d','previous',now,'UTC').current.end,'2026-10-25');assert.equal(getPeriods('7d','previous',now).current.end,'2026-10-24');
  assert.deepEqual(getPeriods('12m','previous',new Date('2024-03-01T01:00:00Z'),'UTC').current,{start:'2023-03-01',end:'2024-02-29'});

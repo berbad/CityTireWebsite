@@ -29,6 +29,7 @@ function channel() {
 }
 let source;
 export function track(action, placement = 'page', path = window.location.pathname) {
+  if (!['call', 'directions', 'form'].includes(action)) return;
   try {
     const page = publicPath(path);
     if (!page || navigator.globalPrivacyControl === true || navigator.doNotTrack === '1') return;

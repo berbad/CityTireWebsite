@@ -59,6 +59,7 @@ test('call, directions and successful form tracking omit personal fields and pri
     trackLink({ target: { closest: () => ({ ...link, closest: () => null }) } });
   track('form', 'form');
   track('view', 'page', '/admin');
+  track('view', 'page', '/');
   assert.deepEqual(
     events.map((e) => e.action),
     ['call', 'directions', 'form'],

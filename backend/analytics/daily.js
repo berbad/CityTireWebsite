@@ -22,9 +22,11 @@ async function daily({ connect, analytics, config, websiteConfig, now = new Date
     !(await db.collection('growth_reports').findOne({ _id: week.id }, { projection: { _id: 1 } }))
   )
     errors.push('report_overdue');
+  // Preserve the tracking boundary even after the oldest event ages out.
+  const actionsSince = await require('./actions').actionStart(db);
   await db
     .collection('integration_health')
-    .updateOne({ _id: 'sync' }, { $set: { at: now, errors } }, { upsert: true });
+    .updateOne({ _id: 'sync' }, { $set: { at: now, errors, actionsSince } }, { upsert: true });
   if (errors.length) {
     console.warn('CITY_TIRE_SYNC_ALERT', errors.join(','));
     if (config.alertTopic) {

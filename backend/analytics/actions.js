@@ -1,14 +1,14 @@
 const { shopDay, uuid } = require('../shop');
 const { createHash } = require('node:crypto');
+const { validDay } = require('./provider');
+const DAY = 86400000;
 const pages = [
   '/',
   '/home',
   '/contact',
   '/about',
   '/services',
-  ...['used-tires', 'tire-plugs', 'installation', 'balancing', 'seasonal-change'].map(
-    (s) => '/services/' + s,
-  ),
+  ...['used-tires', 'tire-plugs', 'installation', 'balancing', 'seasonal-change'].map((s) => '/services/' + s),
 ];
 const keys = ['id', 'page', 'action', 'device', 'source', 'placement'];
 const sources = ['Google', 'Bing', 'Social', 'Other', 'Unknown', 'Paid', 'Email'];
@@ -50,27 +50,57 @@ function valid(b) {
     (b.action !== 'form' || (b.page === '/contact' && b.placement === 'form'))
   );
 }
-function counts() {
-  return { view: 0, call: 0, directions: 0, form: 0 };
+function counts(legacy) {
+  return { ...(legacy && { view: 0 }), call: 0, directions: 0, form: 0 };
 }
-function add(group, key, action, n = 1) {
-  (group[key] ??= counts())[action] += n;
+function add(group, key, action, n, legacy) {
+  (group[key] ??= counts(legacy))[action] += n;
 }
-async function summary(db, now, days = 28) {
-  const start = new Date(+now - days * 864e5);
+async function actionStart(db) {
+  const saved = await db
+    .collection('integration_health')
+    .findOne({ _id: 'sync' }, { projection: { actionsSince: 1 } });
+  if (saved?.actionsSince) return saved.actionsSince;
+  const first = await db.collection('public_actions').findOne({}, { sort: { at: 1 }, projection: { at: 1 } });
+  return first?.at || null;
+}
+function period(query, now) {
+  const { start, end, days } = query;
+  if (start === undefined && end === undefined) {
+    // Retain the old rolling request for tabs opened before the release.
+    const n = Number(days || 28);
+    if (![7, 28, 90, 365].includes(n)) return null;
+    return { start: new Date(+now - n * DAY), until: new Date(+now + 1), legacy: true };
+  }
+  if (days !== undefined || !validDay(start) || !validDay(end)) return null;
+  const from = new Date(start),
+    until = new Date(Date.parse(end) + DAY);
+  if (until > now || until <= from || until - from > 366 * DAY || now - from > 400 * DAY) return null;
+  return { start: from, until, legacy: false };
+}
+async function summary(db, { start, until, legacy }) {
+  const match = { at: { $gte: start, $lt: until } };
+  if (!legacy) match.action = { $in: ['call', 'directions', 'form'] };
   const fields = {};
   for (const k of ['action', 'page', 'device', 'source', 'placement', 'weekday', 'hour']) fields[k] = '$' + k;
   const data = await db
     .collection('public_actions')
-    .aggregate([{ $match: { at: { $gte: start, $lte: now } } }, { $group: { _id: fields, n: { $sum: 1 } } }])
+    .aggregate([{ $match: match }, { $group: { _id: fields, n: { $sum: 1 } } }])
     .toArray();
-  const result = { total: counts(), page: {}, source: {}, device: {}, placement: {}, weekday: {}, hour: {} };
+  const result = {
+    total: counts(legacy),
+    page: {},
+    source: {},
+    device: {},
+    placement: {},
+    weekday: {},
+    hour: {},
+  };
   for (const { _id: event, n } of data) {
     result.total[event.action] += n;
-    for (const field of Object.keys(result).slice(1)) add(result[field], event[field], event.action, n);
+    for (const field of Object.keys(result).slice(1)) add(result[field], event[field], event.action, n, legacy);
   }
-  const first = await db.collection('public_actions').findOne({}, { sort: { at: 1 }, projection: { at: 1 } });
-  return { ...result, first: first?.at || null, from: start, through: now };
+  return { ...result, first: await actionStart(db), from: start, through: new Date(+until - 1) };
 }
 function registerActions(app, { auth, clock, config }) {
   app.post(
@@ -79,6 +109,8 @@ function registerActions(app, { auth, clock, config }) {
     auth.available,
     auth.wrap(async (req, res) => {
       if (!req.is('application/json') || !valid(req.body)) return res.status(400).end();
+      // Older open tabs can still send view events. Vercel owns the view count.
+      if (req.body.action === 'view') return res.status(204).end();
       const db = req.connection,
         now = clock(),
         b = req.body;
@@ -99,17 +131,15 @@ function registerActions(app, { auth, clock, config }) {
       const { weekday, hour } = Object.fromEntries(chicago.formatToParts(now).map((p) => [p.type, p.value]));
       const { id, ...fields } = b;
       try {
-        await db
-          .collection('public_actions')
-          .insertOne({
-            _id: id,
-            ...fields,
-            at: now,
-            day: shopDay(now),
-            weekday,
-            hour,
-            expiresAt: new Date(+now + 400 * 864e5),
-          });
+        await db.collection('public_actions').insertOne({
+          _id: id,
+          ...fields,
+          at: now,
+          day: shopDay(now),
+          weekday,
+          hour,
+          expiresAt: new Date(+now + 400 * 864e5),
+        });
       } catch (e) {
         if (e.code !== 11000) throw e;
       }
@@ -121,9 +151,9 @@ function registerActions(app, { auth, clock, config }) {
     auth.available,
     auth.authenticate,
     auth.wrap(async (req, res) => {
-      const days = Number(req.query.days || 28);
-      if (![7, 28, 90, 365].includes(days)) return res.status(400).end();
-      res.json(await summary(req.connection, clock(), days));
+      const window = period(req.query, clock());
+      if (!window) return res.status(400).end();
+      res.json(await summary(req.connection, window));
     }),
   );
   app.get(
@@ -147,4 +177,4 @@ function registerActions(app, { auth, clock, config }) {
     }),
   );
 }
-module.exports = { registerActions, pages, valid, summary };
+module.exports = { registerActions, pages, valid, summary, actionStart };

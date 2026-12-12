@@ -21,8 +21,8 @@ globalThis.fetch=async(url,options={})=>{
  else if(path.startsWith('/api/shop/performance?'))body={totalCents:3990,count:1,tires:0};
  else if(path==='/api/analytics/health')body={};
  else if(path.startsWith('/api/analytics/actions?')){
-   const total={view:90,call:7,directions:4,form:1};
-   body={first:'2026-12-01',from:'2026-11-15',total,page:{'/':total},device:{Mobile:total}};
+   const total={call:7,directions:4,form:1};
+   body={first:'2020-01-01',total,page:{'/':total},device:{Mobile:total}};
  }
  else if(path==='/api/reports/health'){body={enabled:false,latestReportId:null,current:{status:'not_connected'}};}
  else if(path==='/api/login'){loggedIn=true;body={user:{email:'citytirerepairshop5112@gmail.com'},csrfToken:'test-csrf'};}
