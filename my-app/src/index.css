@@ -176,10 +176,6 @@
   gap: 2rem;
 }
 .reviews-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.25rem;
   flex: none;
 }
 .reviews-heading h2 { font-size: 1.28rem; font-weight: 600; letter-spacing: .025em; }
@@ -194,20 +190,12 @@
   text-decoration-color: #797979;
 }
 .reviews-heading a:hover { color: white; }
-.reviews-heading button {
-  height: 44px;
-  width: 44px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border: 1px solid #666;
-  border-radius: 50%;
-  color: white;
-}
-.reviews-heading button:hover { background: #373737; }
 .review-window {
   display: flex;
   overflow-x: auto;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
   mask-image: linear-gradient(90deg, transparent, black 1.25rem, black calc(100% - 2rem), transparent);
@@ -228,7 +216,7 @@
 }
 @media (max-width: 900px) {
   .reviews-inner { display: block; padding: 1.2rem 0 1.4rem; }
-  .reviews-heading { padding: 0 1.25rem 1rem; gap: .5rem; }
+  .reviews-heading { padding: 0 1.25rem 1rem; }
   .reviews-heading h2 { font-size: clamp(1.03rem, 5.1vw, 1.28rem); }
   .review-list li { padding-inline: 1.25rem; }
 }
