@@ -20,6 +20,7 @@ function registerReceipts(app,{auth,clock,config,renderPdf}){
   let receipt;
   try{await req.connection.transaction(async session=>{
    [receipt]=await Receipt.create([{_id:id,ownerId:owner(),requestId:req.body.requestId,payloadHash,number,createdAt:now,revision:1,...data,searchText:searchText(number,data)}],{session});
+   await require('./shop').adjustStock(req.connection,owner(),[],data.items,session,now);
    await ReceiptRevision.create([{ownerId:owner(),receiptId:id,revision:1,requestId:req.body.requestId,payloadHash,modifiedAt:now,...data}],{session});
   });}catch(error){if(error.code===11000){const retry=await repeated();if(retry)return res.json(retry);}throw error;}
   res.status(201).json(summary(receipt));
@@ -50,7 +51,8 @@ function registerReceipts(app,{auth,clock,config,renderPdf}){
    if(current.revision!==expected)fail('This receipt changed. Reopen it before making another correction.',409);
    if(fingerprint(snapshot(current))===fingerprint(data))fail('No changes to save.');
    const next=expected+1;
-   const updated=await Receipt.findOneAndUpdate({_id:current._id,revision:expected},{$set:{...data,revision:next,searchText:searchText(current.number,data)}},{new:true,session});if(!updated)fail('This receipt changed. Reopen it to continue.',409);
+   await require('./shop').adjustStock(req.connection,owner(),current.items,data.items,session,clock());
+   const updated=await Receipt.findOneAndUpdate({_id:current._id,revision:expected},{$set:{...data,revision:next,searchText:searchText(current.number,data)}},{returnDocument:'after',session});if(!updated)fail('This receipt changed. Reopen it to continue.',409);
    await ReceiptRevision.create([{ownerId:owner(),receiptId:current._id,revision:next,requestId:req.body.requestId,payloadHash,modifiedAt:clock(),...data,before:snapshot(current)}],{session});
    return summary(updated);
   });}catch(error){if(error.code===11000||error.status===409){const retry=await repeated();if(retry)return res.json(retry);}throw error;}

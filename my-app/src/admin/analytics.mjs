@@ -4,6 +4,7 @@ export const METRICS = [
   { key: 'directions', label: 'Direction requests', explanation: 'Requests for directions to your shop from Google. A request does not confirm that someone arrived.' },
   { key: 'website', label: 'Website clicks', explanation: 'Clicks from your Google Business Profile to your website. These are not total website visits or verified sales.' },
 ];
+export const PROFILE_METRICS = [...METRICS,{key:'maps',label:'Maps impressions',explanation:'Business Profile impressions on Google Maps, across desktop and mobile.'},{key:'search',label:'Search impressions',explanation:'Business Profile impressions in Google Search, across desktop and mobile.'}];
 export const RANGES = [{ key:'7d',label:'7 days' },{ key:'30d',label:'30 days' },{ key:'90d',label:'90 days' },{ key:'12m',label:'12 months' }];
 const DAY=86400000;
 const iso = date => date.toISOString().slice(0,10);

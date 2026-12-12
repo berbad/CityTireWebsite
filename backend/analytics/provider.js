@@ -1,5 +1,5 @@
 const DAY = 86400000;
-const FILTER = "environment eq 'production' and requestPath in ('/', '/home', '/home/', '/about', '/about/', '/services', '/services/', '/contact', '/contact/')";
+const FILTER = "environment eq 'production' and requestPath in ('/', '/home', '/home/', '/about', '/about/', '/services', '/services/', '/contact', '/contact/', '/services/used-tires', '/services/used-tires/', '/services/tire-plugs', '/services/tire-plugs/', '/services/installation', '/services/installation/', '/services/balancing', '/services/balancing/', '/services/seasonal-change', '/services/seasonal-change/')";
 const iso = date => date.toISOString().slice(0, 10);
 const dayNumber = day => Date.parse(`${day}T00:00:00Z`);
 function validDay(day) {
@@ -49,4 +49,4 @@ async function fetchPageviews({ token, projectId, teamId, start, end, until, fet
   } catch (error) { throw error instanceof AnalyticsError ? error : new AnalyticsError('unavailable'); }
   finally { clearTimeout(timeout); }
 }
-module.exports = { queryWindow, fetchPageviews, AnalyticsError, validDay };
+module.exports = { FILTER, queryWindow, fetchPageviews, AnalyticsError, validDay };

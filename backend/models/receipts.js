@@ -1,5 +1,5 @@
 const {Schema}=require('mongoose');
-const item=new Schema({description:String,quantity:Number,unitPriceCents:Number,lineTotalCents:Number},{_id:false});
+const item=new Schema({description:String,category:String,size:String,stockId:String,quantity:Number,unitPriceCents:Number,lineTotalCents:Number},{_id:false});
 const customer=new Schema({name:String,phone:String},{_id:false});
 const snapshot=new Schema({items:[item],customer,totalCents:Number},{_id:false});
 function receiptModels(connection){

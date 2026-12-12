@@ -22,6 +22,12 @@ async function call(path, { method = 'GET', body, pdf = false } = {}) {
   } finally { clearTimeout(timer); }
 }
 export const api = {
+ health:()=>call("/analytics/health"),
+ google:()=>call('/analytics/google'),
+ actions:days=>call('/analytics/actions?days='+days),
+ shop:type=>call('/shop/'+type),
+ updateShop:(type,body)=>call('/shop/'+type,{method:'POST',body}),
+ performance:period=>call('/shop/performance?period='+encodeURIComponent(period)),
   growthReports: cursor => call(`/reports${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`),
   growthReport: id => call(`/reports/${encodeURIComponent(id)}`),
   growthHealth: () => call('/reports/health'),

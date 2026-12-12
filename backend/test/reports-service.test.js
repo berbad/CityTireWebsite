@@ -21,3 +21,16 @@ assert.equal((await request('/api/reports',{auth:false})).statusCode,401);assert
 test('completed topics age out through weekly reports without recommendations',async()=>{await seed();const topics=['contact_clarity','service_clarity','local_information','measurement_review'];await db.connection.collection('growth_reports').insertMany(topics.map((topic,i)=>({_id:`2026-08-${String(3+i*7).padStart(2,'0')}`,id:`2026-08-${String(3+i*7).padStart(2,'0')}`,recommendation:{topic,status:'completed'}})));for(let i=1;i<=9;i++){const id=new Date(+now-i*7*86400000).toISOString().slice(0,10);await db.connection.collection('growth_reports').insertOne({_id:id,id,recommendation:null,kind:'insufficient_evidence'});}let calls=0;await make({generate:async()=>{calls++;return{analysis:analysis(),model:config.model};}}).run();assert.equal(calls,1);});
 test('Tuesday recovers pre-dispatch failures and crashes without doubling the reserved attempt',async()=>{await seed();for(const state of [null,'delayed','running']){await db.connection.collection('growth_reports').deleteMany({});await db.connection.collection('report_jobs').deleteMany({});await db.connection.collection('ai_budget').deleteMany({});now=new Date('2026-11-17T15:00Z');if(state)await db.connection.collection('report_jobs').insertOne({_id:'2026-11-16',status:state,attempts:0,leaseUntil:new Date(0)});if(state==='running')await reserveBudget(db.connection.collection('ai_budget'),{id:'2026-11-16:1',now});let calls=0;const service=make({generate:async()=>{calls++;return{analysis:analysis(),model:config.model};}});assert.equal((await service.run()).status,'published');assert.equal((await service.run()).skipped,true);assert.equal(calls,1);assert.equal((await service.health()).budget.reservedUsd,.25);}});
 test('health distinguishes expired job leases and authentication failures from connected',async()=>{const jobs=db.connection.collection('report_jobs');await jobs.insertOne({_id:'2026-11-16',status:'running',attempts:1,leaseUntil:new Date(0),lastAttemptAt:now});let health=await make().health();assert.equal(health.current.status,'delayed');assert.equal(health.current.reason,'interrupted');await jobs.updateOne({_id:'2026-11-16'},{$set:{status:'unavailable',error:'unauthorized'}});health=await make().health();assert.equal(health.connection,'needs_attention');});
+
+test('delayed website ingestion on Monday waits for the Tuesday retry without a paid dispatch',async()=>{
+ await seed();const source=db.connection.collection('analytics_snapshots');
+ await source.updateOne({_id:'website-vercel'},{$set:{status:'delayed'}});
+ assert.equal((await make().run()).status,'delayed');
+ assert.equal(await db.connection.collection('growth_reports').countDocuments(),0);
+ assert.equal(await db.connection.collection('ai_budget').countDocuments(),0);
+ now=new Date('2026-11-17T15:00Z');
+ await source.updateOne({_id:'website-vercel'},{$set:{status:'connected',lastSuccessfulAt:now}});
+ assert.equal((await make().run()).status,'published');
+ assert.equal((await make().get('2026-11-16')).kind,'analysis');
+ assert.equal((await make().run()).skipped,true);
+});

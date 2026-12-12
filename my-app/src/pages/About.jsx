@@ -43,8 +43,8 @@ const About = () => {
           <div className="space-y-6 font-body text-gray-300 text-lg leading-relaxed">
             <p>
               City Tire Repair Shop has been providing quality used tires to the
-              Chicagoland area since 2005. As a family-owned business run by the
-              Badel family, we're committed to offering affordable, reliable
+              Chicagoland area since 2005. As a family-owned business,
+              we're committed to offering affordable, reliable
               tire services while treating every customer like part of the
               family.
             </p>
@@ -57,8 +57,7 @@ const About = () => {
             <p>
               Over the years we've built a reputation for honest pricing, fast
               service, and genuine care for the people who walk through our
-              doors. That's why we're rated 4.5+ stars on Google with hundreds
-              of reviews.
+              doors.
             </p>
           </div>
         </div>

@@ -24,7 +24,7 @@ function registerAuth(app,{connect,config,clock}) {
   const authenticate=wrap(async(req,res,next)=>{
     const token=cookieToken(req,config); if(!token) return res.status(401).json({message:'Please sign in.'});
     const now=clock();
-    req.session=await req.models.Session.findOneAndUpdate({tokenHash:hash(token),userId:config.adminId,expiresAt:{$gt:now},idleExpiresAt:{$gt:now}},{$set:{idleExpiresAt:new Date(now.getTime()+30*60*1000)}},{new:true});
+    req.session=await req.models.Session.findOneAndUpdate({tokenHash:hash(token),userId:config.adminId,expiresAt:{$gt:now},idleExpiresAt:{$gt:now}},{$set:{idleExpiresAt:new Date(now.getTime()+30*60*1000)}},{returnDocument:'after'});
     const currentUser=req.session?await req.models.User.findById(config.adminId).select('authGeneration'):null;
     if(!req.session||!currentUser||(currentUser.authGeneration||0)!==(req.session.authGeneration||0)) return res.status(401).json({message:'Your session ended. Please sign in again.'});
     next();
@@ -38,8 +38,8 @@ function registerAuth(app,{connect,config,clock}) {
     const now=clock();const windowMs=15*60*1000;const bucket=Math.floor(now.getTime()/windowMs);
     const key=hash(`${req.ip}:${bucket}`);const update={$inc:{count:1},$setOnInsert:{expiresAt:new Date((bucket+2)*windowMs)}};
     let count;
-    try {count=await req.models.LoginAttempt.findOneAndUpdate({_id:key},update,{upsert:true,new:true});}
-    catch(error){if(error.code!==11000)throw error;count=await req.models.LoginAttempt.findOneAndUpdate({_id:key},{$inc:{count:1}},{new:true});}
+    try {count=await req.models.LoginAttempt.findOneAndUpdate({_id:key},update,{upsert:true,returnDocument:'after'});}
+    catch(error){if(error.code!==11000)throw error;count=await req.models.LoginAttempt.findOneAndUpdate({_id:key},{$inc:{count:1}},{returnDocument:'after'});}
     if(count.count>10) return res.set('Retry-After',String(Math.ceil(((bucket+1)*windowMs-now.getTime())/1000))).status(429).json({message:'Too many attempts. Please try again in 15 minutes.'});
     next();
   });

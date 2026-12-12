@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import FeatureCard from "../Components/Featurecard";
-import Hours from "../Components/Hours";
+import Hours, {OpenStatus} from "../Components/Hours";
 
 const Home = () => {
   const services = [
@@ -27,6 +27,12 @@ const Home = () => {
     },
   ];
 
+  const [rating,setRating]=React.useState(null);
+  React.useEffect(()=>{
+    const ctrl=new AbortController();
+    fetch('/api/rating',{signal:ctrl.signal,credentials:'omit'}).then(r=>r.ok?r.json():null).then(v=>{if(v?.rating)setRating(v.rating)}).catch(()=>{});
+    return ()=>ctrl.abort();
+  },[]);
   const features = [
     {
       icon: "⚡",
@@ -36,19 +42,19 @@ const Home = () => {
     },
     {
       icon: "🏆",
-      title: "4.5★ on Google",
-      description: "Hundreds of 5-star reviews from satisfied Chicago drivers.",
+      title: rating?rating.averageRating.toFixed(1)+"★ on Google":"Google reviews",
+      description:<a className="underline" href="https://www.google.com/maps/search/?api=1&query=City+Tire+Repair+Shop+5112+N+Lincoln+Ave+Chicago" rel="noopener noreferrer" target="_blank">{rating?'Read '+rating.totalReviewCount.toLocaleString()+' reviews on Google':'Read our reviews on Google'}</a>,
     },
     {
       icon: "👨‍👩‍👧‍👦",
       title: "Family Owned",
       description:
-        "Run by the Badel family for 15+ years. Our customers are family.",
+        "Family owned for 15+ years. Our customers are family.",
     },
     {
       icon: "🛡️",
       title: "Since 2005",
-      description: "20 years serving Chicagoland with honesty and expertise.",
+      description: "Serving Chicagoland with honesty and expertise.",
     },
   ];
 
@@ -69,7 +75,7 @@ const Home = () => {
 
         <div className="absolute top-0 right-[15%] w-1 h-full bg-gradient-to-b from-transparent via-tire-red/20 to-transparent rotate-12 hidden md:block" />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-32 md:py-40 w-full">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-24 pb-28 md:py-40 w-full">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 bg-tire-red/10 border border-tire-red/30 rounded-sm px-4 py-1.5 mb-6 animate-fade-in-up">
               <span className="w-2 h-2 bg-tire-red rounded-full animate-pulse" />
@@ -97,6 +103,7 @@ const Home = () => {
               prices that won't break the bank. Call us to check availability.
             </p>
 
+            <OpenStatus/>
             <div
               className="flex flex-col sm:flex-row gap-4 opacity-0 animate-fade-in-up"
               style={{ animationDelay: "0.45s" }}

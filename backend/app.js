@@ -9,6 +9,9 @@ function createApp({connect,config,clock=()=>new Date(),renderPdf,analytics,repo
   app.use(express.json({limit:'64kb'}));
   app.get('/api',(req,res)=>res.json({message:'Hello from the backend!'}));
   const auth=registerAuth(app,{connect,config,clock});
+  require('./shop').registerShop(app,{auth,clock,config});
+  require('./analytics/actions').registerActions(app,{auth,clock,config});
+  require('./analytics/google').registerGoogle(app,{auth,clock,config});
   require('./receipts').registerReceipts(app,{auth,clock,config,renderPdf});
   require('./analytics/routes').registerAnalytics(app,{auth,analytics:analytics||require('./analytics/service').createAnalytics({connect,clock})});
   require('./reports/routes').registerReports(app,{auth,reports:reports||require('./reports/service').createReports({connect,clock})});
