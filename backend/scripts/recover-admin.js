@@ -3,6 +3,38 @@ const path=require('node:path');
 const {Types}=require('mongoose');
 const {hash,random}=require('../auth');
 const recoveryLink=(origin,token)=>`${origin}/recover#token=${token}`;
+async function createPrivateDirectory(output) {
+  // mkdir is exclusive. Never change permissions on a pre-existing path.
+  await fs.mkdir(output, { mode: 0o700 });
+  if (process.platform !== 'win32') return;
+
+  // Windows ignores the POSIX mode. Restrict this new, empty directory before
+  // writing either file and fail closed if inheritance cannot be secured.
+  const execFile = require('node:util').promisify(require('node:child_process').execFile);
+  const powershell = path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  const secure = `
+    $ErrorActionPreference = 'Stop'
+    $dir = $env:CITY_TIRE_RECOVERY_PATH
+    $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User
+    $acl = [Security.AccessControl.DirectorySecurity]::new()
+    $acl.SetAccessRuleProtection($true, $false)
+    $rule = [Security.AccessControl.FileSystemAccessRule]::new(
+      $sid, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')
+    $acl.AddAccessRule($rule)
+    [IO.Directory]::SetAccessControl($dir, $acl)
+    $actual = [IO.Directory]::GetAccessControl($dir)
+    $rules = $actual.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])
+    if (!$actual.AreAccessRulesProtected -or $rules.Count -ne 1 -or
+        $rules[0].IdentityReference.Value -ne $sid.Value -or $rules[0].AccessControlType -ne 'Allow' -or
+        $rules[0].FileSystemRights -ne $rule.FileSystemRights -or
+        $rules[0].InheritanceFlags -ne $rule.InheritanceFlags -or $rules[0].PropagationFlags -ne 'None') {
+      throw 'Cannot confirm private recovery directory permissions.'
+    }
+  `;
+  await execFile(powershell, ['-NoProfile', '-NonInteractive', '-Command', secure], {
+    windowsHide: true, env: { ...process.env, CITY_TIRE_RECOVERY_PATH: output },
+  });
+}
 async function issueRecovery({connection,adminId,username,database,email,origin,issue=false,output}){
  if(!Types.ObjectId.isValid(adminId)||!username||!database||!email)throw Error('Explicit account ID, username, database and email are required.');
  const url=new URL(origin);if(url.protocol!=='https:'||url.origin!==origin)throw Error('Use the exact HTTPS website origin.');
@@ -11,7 +43,7 @@ async function issueRecovery({connection,adminId,username,database,email,origin,
  if(!issue)return {dryRun:true,adminId,username,database,email};
  if(!output||!path.isAbsolute(output))throw Error('An absolute path to a NEW private backup directory is required.');
  // Never overwrite a previous backup; an existing directory is deliberately an error.
- await fs.mkdir(output,{mode:0o700});
+ await createPrivateDirectory(output);
  await fs.writeFile(path.join(output,'account-backup.json'),JSON.stringify({database,user,desiredEmail:email},null,2),{flag:'wx',mode:0o600});
  const token=random();const expiresAt=new Date(Date.now()+30*60*1000);
  await fs.writeFile(path.join(output,'recovery-link.txt'),`${recoveryLink(origin,token)}\n`,{flag:'wx',mode:0o600});
