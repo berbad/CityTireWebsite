@@ -1,6 +1,6 @@
 import {Segments} from './Insights';
 import React, { useEffect, useMemo, useState } from 'react';
-import { PROFILE_METRICS, RANGES, buildOverview, normalizeSnapshot, formatDate, formatPeriod } from './analytics.mjs';
+import { PROFILE_METRICS, RANGES, buildOverview, normalizeSnapshot, formatDate, formatPeriod, chicagoDay } from './analytics.mjs';
 import { loadOverview } from './overviewSource.mjs';
 import { WEBSITE_METRICS, WEBSITE_OPTIONS, normalizeWebsiteSnapshot, websiteStatus } from './websiteSource.mjs';
 import TrendChart from './TrendChart';
@@ -23,9 +23,9 @@ export function useOverviewData({load=loadOverview,onError=noop,now,source='goog
   const [clock,setClock]=useState(()=>new Date());
   useEffect(()=>{if(now)return;const timer=setInterval(()=>setClock(new Date()),60000);return()=>clearInterval(timer);},[now]);
   const date=now||clock;
-  const day=website?date.toISOString().slice(0,10):null;
+  const day=website?date.toISOString().slice(0,10):chicagoDay(date);
   // A tab left open across the daily sync should pick up the saved data too.
-  const updateWindow=website && date.getUTCHours()*60+date.getUTCMinutes()>=485;
+  const updateWindow=date.getUTCHours()*60+date.getUTCMinutes()>=485;
   useEffect(()=>{
     let active=true;setLoading(true);
     Promise.resolve().then(load).then(website?normalizeWebsiteSnapshot:normalizeGoogle).then(next=>{if(!active)return;if(next.status==='error')throw new Error('Data update failed.');setSnapshot(previous=>next.status==='delayed'&&!next.rows.length&&previous?.rows.length?{...previous,status:next.status}:next);setError('');}).catch(problem=>{if(!active)return;setError(`Could not update ${sourceName} data. Your last retrieved values are still shown, if available. Try again.`);onError(problem);}).finally(()=>{if(active)setLoading(false);});
@@ -59,7 +59,7 @@ export function OverviewPanel({resource,source='google',range,setRange,sharedVie
     <div className="overview-heading"><div><h2>{website?'Website performance':'Google performance'}</h2><p>{website?'Activity on your public shop website.':'How people find your shop on Search and Maps.'}</p></div><span className="status-badge">{status}</span></div>
     {!website&&pending&&<p className="connection-note">Your access request is under review. Performance will appear here after approval and connection.</p>}
     {!website&&data.status==='not_connected'&&<p className="connection-note">Check Business Profile access in Settings. Approval status is unknown.</p>}
-    {!website&&data.rating&&<p className="connection-note">{data.rating.averageRating.toFixed(1)} ★ · {data.rating.totalReviewCount} reviews on Google · Updated {formatDate(data.rating.asOf.slice(0,10))}</p>}
+    {!website&&data.rating&&<p className="connection-note">{data.rating.averageRating.toFixed(1)} ★ · {data.rating.totalReviewCount} reviews on Google · Updated {formatDate(chicagoDay(new Date(data.rating.asOf)))}</p>}
     {website&&<p className="connection-note">Updates daily at 08:00 UTC. {data.coverageStart?`Reliable history begins ${data.coverageStart}.`:'Connect the website source to begin collecting reliable history.'} Earlier periods stay blank.</p>}
     {error&&<p className="notice error" role="alert">{error}</p>}
     {view.stale&&!error&&<p className="notice">Showing the last retrieved data. Updates are delayed; comparisons are paused.</p>}
