@@ -15,6 +15,17 @@ function connected(){const p=getPeriods('90d','previous',now);return {status:'co
 before(async()=>{({render,fireEvent,waitFor,cleanup,act}=await import('@testing-library/react'));server=await createServer({server:{middlewareMode:true,hmr:false,ws:false}});Overview=(await server.ssrLoadModule('/src/admin/Overview.jsx')).default;});
 afterEach(()=>cleanup());after(async()=>{await server?.close();dom.window.close();});
 const mount=(props={})=>render(React.createElement(Overview,{now,...props}));
+test('Google ratings use Chicago dates and an open panel refreshes after the daily sync',async()=>{
+ let calls=0;
+ const load=async()=>({...connected(),rating:{averageRating:4.6,totalReviewCount:++calls,asOf:'2026-12-29T01:27:40Z'}});
+ const panel=time=>React.createElement(Overview,{load,now:new Date('2026-12-29T'+time+'Z')});
+ const v=render(panel('08:04:00'));
+ await v.findByText(/1 reviews on Google · Updated Dec 28, 2026/);
+ v.rerender(panel('08:05:00'));
+ await v.findByText(/2 reviews on Google · Updated Dec 28, 2026/);
+ v.rerender(panel('08:06:00'));
+ assert.equal(calls,2);
+});
 test('pending source has selectable metrics, honest blanks and no chart fiction',async()=>{
  const v=mount({load:async()=>({status:'pending',rows:[],lastSuccessfulAt:null})});await v.findByText('Google approval pending');
  assert.equal(v.getByRole('button',{name:'30 days'}).getAttribute('aria-pressed'),'true');
